@@ -147,7 +147,7 @@ plan_renames <- function(nodes, to) {
 
 #' Replace the old identifiers in every part of the package
 #' @noRd
-rename_references <- function(contents, map, renames) {
+rename_references <- function(contents, map, renames = NULL) {
   prefixes <- unique(sub("/.*$", "", names(map)))
   starts <- paste(sprintf("starts-with(., '%s/')", prefixes), collapse = " or ")
   attr_xpath <- sprintf("//@*[%s]", starts)
@@ -164,7 +164,6 @@ rename_references <- function(contents, map, renames) {
 
   rewrite <- function(doc, is_styles) {
     nodes <- matching(doc)
-    needs_names <- is_styles && any(renames$type == "paragraph")
 
     if (length(nodes) == 0 && !is_styles) {
       return(NULL)
@@ -181,7 +180,7 @@ rename_references <- function(contents, map, renames) {
       }
     }
 
-    if (is_styles) {
+    if (is_styles && !is.null(renames)) {
       rename_style_names(copy, renames)
     }
 
