@@ -7,9 +7,20 @@
 \alias{validate_idml}
 \title{The \code{idml} class}
 \usage{
-idml(file = character(), path = character(), contents = list())
+idml(
+  file = character(),
+  path = character(),
+  contents = list(),
+  entries = character()
+)
 
-new_idml(file, path, contents, error_call = caller_env())
+new_idml(
+  file,
+  path,
+  contents,
+  entries = character(),
+  error_call = caller_env()
+)
 
 validate_idml(idml, arg = caller_arg(idml), error_call = caller_env())
 }
@@ -20,6 +31,8 @@ validate_idml(idml, arg = caller_arg(idml), error_call = caller_env())
 where the XML files are located.}
 
 \item{contents}{A named list of \code{xml_document} objects.}
+
+\item{entries}{A character vector of archive entry paths.}
 
 \item{error_call}{The execution environment of a currently
 running function, e.g. \code{caller_env()}. The function will be
@@ -44,10 +57,17 @@ are parsed once and held in memory as \code{xml_document} objects.
 "designmap.xml") are \code{xml_document} objects, the "mimetype" part is a
 string, and directories (e.g. "Resources", "Spreads", "Stories") are named
 lists of \code{xml_document} objects.
+\item \code{entries}: Paths of all files in the source archive, relative to the
+package root and in the original archive order (directory entries are
+dropped). This includes files that are not held in \code{contents} (for
+example embedded images or fonts); those stay in \code{path}. \code{write_idml()}
+will use \code{entries} to rebuild the archive with "mimetype" first. Empty if
+the object was not created from a file.
 }
 
 Properties are accessed with \code{@}, e.g. \code{idml@contents}. The class validator
 checks that \code{contents} has a "mimetype" part with the value
-\code{"application/vnd.adobe.indesign-idml-package"}.
+\code{"application/vnd.adobe.indesign-idml-package"}, and that "mimetype" is the
+first of the \code{entries} (when there are any).
 }
 

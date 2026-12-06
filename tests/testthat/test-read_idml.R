@@ -89,3 +89,46 @@ test_that("read_idml() points INDD users to the IDML export", {
   )
   expect_error(read_idml(header), "native InDesign document")
 })
+
+test_that("read_idml() records entries in archive order, including non-XML", {
+  idml <- read_idml(idml_path)
+
+  expect_equal(idml@entries[[1]], "mimetype")
+  expect_equal(
+    sort(idml@entries),
+    sort(utils::unzip(idml_path, list = TRUE)$Name)
+  )
+  expect_false(any(endsWith(idml@entries, "/")))
+})
+
+test_that("read_idml() keeps non-XML parts on disk and in entries", {
+  dir <- withr::local_tempdir()
+  utils::unzip(idml_path, exdir = dir)
+  dir.create(file.path(dir, "Resources", "Embedded"), recursive = TRUE)
+  writeBin(as.raw(1:10), file.path(dir, "Resources", "Embedded", "image.png"))
+
+  zip_path <- withr::local_tempfile(fileext = ".idml")
+  withr::with_dir(dir, {
+    # mimetype first, then the rest
+    utils::zip(zip_path, "mimetype", flags = "-X0q")
+    utils::zip(zip_path, setdiff(list.files(recursive = TRUE), "mimetype"), flags = "-Xq")
+  })
+  skip_if_not(file.exists(zip_path))
+
+  idml <- read_idml(zip_path)
+
+  expect_true("Resources/Embedded/image.png" %in% idml@entries)
+  expect_true(file.exists(file.path(idml@path, "Resources", "Embedded", "image.png")))
+  expect_false("image.png" %in% names(idml@contents[["Resources"]]))
+})
+
+test_that("the validator requires mimetype to be the first entry", {
+  idml <- read_idml(idml_path)
+
+  expect_error(
+    {
+      idml@entries <- rev(idml@entries)
+    },
+    "first of @entries"
+  )
+})

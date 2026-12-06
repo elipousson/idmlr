@@ -27,7 +27,9 @@ A \code{idml} class object.
 \code{\link[=read_idml]{read_idml()}} takes a file path for an \code{idml} file and returns an \code{idml}
 object: a list containing a file name, the directory the file was extracted
 to, and the contents of the file as a list of \code{xml_document} objects and
-character vectors (for the MIMETYPE file only).
+character vectors (for the MIMETYPE file only). Files that are not XML
+(such as embedded images) are not read, but remain in the extraction
+directory and are listed in the \code{entries} property.
 }
 \section{Options}{
 

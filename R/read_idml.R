@@ -12,7 +12,9 @@ has_xml_ext <- function(string, ignore.case = TRUE) {
 #' [read_idml()] takes a file path for an `idml` file and returns an `idml`
 #' object: a list containing a file name, the directory the file was extracted
 #' to, and the contents of the file as a list of `xml_document` objects and
-#' character vectors (for the MIMETYPE file only).
+#' character vectors (for the MIMETYPE file only). Files that are not XML
+#' (such as embedded images) are not read, but remain in the extraction
+#' directory and are listed in the `entries` property.
 #'
 #' @param file Path or URL to a file ending in a `.idml` file extension.
 #' @param exdir Directory to extract files to when using [utils::unzip()].
@@ -72,6 +74,8 @@ read_idml <- function(file,
 
   dir.create(exdir, recursive = TRUE, showWarnings = FALSE)
 
+  entries <- zip_entries(file, error_call = error_call)
+
   extracted <- try_fetch(
     utils::unzip(
       zipfile = file,
@@ -96,6 +100,7 @@ read_idml <- function(file,
     file = basename(file),
     path = exdir,
     contents = contents,
+    entries = entries,
     error_call = error_call
   )
 }
@@ -137,6 +142,22 @@ download_idml <- function(url, error_call = caller_env()) {
   )
 
   destfile
+}
+
+#' File entries of a zip archive in archive order
+#'
+#' Directory entries are dropped.
+#' @noRd
+zip_entries <- function(file, error_call = caller_env()) {
+  listing <- try_fetch(
+    utils::unzip(file, list = TRUE),
+    error = function(cnd) {
+      cli_abort("Can't read {.file {basename(file)}}.", parent = cnd, call = error_call)
+    }
+  )
+
+  entries <- listing$Name
+  entries[!endsWith(entries, "/")]
 }
 
 #' Read the extracted parts of an IDML package

@@ -14,14 +14,23 @@ idml_mimetype <- "application/vnd.adobe.indesign-idml-package"
 #'   string, and directories (e.g. "Resources", "Spreads", "Stories") are named
 #'   lists of `xml_document` objects.
 #'
+#' - `entries`: Paths of all files in the source archive, relative to the
+#'   package root and in the original archive order (directory entries are
+#'   dropped). This includes files that are not held in `contents` (for
+#'   example embedded images or fonts); those stay in `path`. `write_idml()`
+#'   will use `entries` to rebuild the archive with "mimetype" first. Empty if
+#'   the object was not created from a file.
+#'
 #' Properties are accessed with `@`, e.g. `idml@contents`. The class validator
 #' checks that `contents` has a "mimetype" part with the value
-#' `"application/vnd.adobe.indesign-idml-package"`.
+#' `"application/vnd.adobe.indesign-idml-package"`, and that "mimetype" is the
+#' first of the `entries` (when there are any).
 #'
 #' @param file File name for input IDML file.
 #' @param path Path to location of unzipped IDML file. This is the directory
 #'   where the XML files are located.
 #' @param contents A named list of `xml_document` objects.
+#' @param entries A character vector of archive entry paths.
 #' @inheritParams rlang::args_error_context
 #' @name idml
 #' @aliases idml-class
@@ -35,12 +44,20 @@ idml <- S7::new_class(
   properties = list(
     file = S7::class_character,
     path = S7::class_character,
-    contents = S7::class_list
+    contents = S7::class_list,
+    entries = S7::class_character
   ),
   constructor = function(file = character(),
                          path = character(),
-                         contents = list()) {
-    S7::new_object(S7::S7_object(), file = file, path = path, contents = contents)
+                         contents = list(),
+                         entries = character()) {
+    S7::new_object(
+      S7::S7_object(),
+      file = file,
+      path = path,
+      contents = contents,
+      entries = entries
+    )
   },
   validator = function(self) {
     msgs <- character()
@@ -64,6 +81,10 @@ idml <- S7::new_class(
       )
     }
 
+    if (length(self@entries) > 0 && !identical(self@entries[[1]], "mimetype")) {
+      msgs <- c(msgs, "\"mimetype\" must be the first of @entries")
+    }
+
     msgs
   }
 )
@@ -74,9 +95,10 @@ idml <- S7::new_class(
 new_idml <- function(file,
                      path,
                      contents,
+                     entries = character(),
                      error_call = caller_env()) {
   try_fetch(
-    idml(file = file, path = path, contents = contents),
+    idml(file = file, path = path, contents = contents, entries = entries),
     error = function(cnd) {
       cli_abort(
         "Can't create an {.cls idml} object.",
