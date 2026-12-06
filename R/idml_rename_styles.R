@@ -148,37 +148,13 @@ plan_renames <- function(nodes, to) {
 #' Replace the old identifiers in every part of the package
 #' @noRd
 rename_references <- function(contents, map, renames = NULL) {
-  prefixes <- unique(sub("/.*$", "", names(map)))
-  starts <- paste(sprintf("starts-with(., '%s/')", prefixes), collapse = " or ")
-  attr_xpath <- sprintf("//@*[%s]", starts)
-  leaf_xpath <- sprintf("//*[not(*)][%s]", starts)
-
-  matching <- function(doc) {
-    nodes <- c(
-      as.list(xml2::xml_find_all(doc, attr_xpath)),
-      as.list(xml2::xml_find_all(doc, leaf_xpath))
-    )
-    keep <- vapply(nodes, function(node) xml2::xml_text(node) %in% names(map), logical(1))
-    nodes[keep]
-  }
-
   rewrite <- function(doc, is_styles) {
-    nodes <- matching(doc)
-
-    if (length(nodes) == 0 && !is_styles) {
+    if (length(matching_references(doc, map)) == 0 && !is_styles) {
       return(NULL)
     }
 
     copy <- xml2::read_xml(as.character(doc))
-
-    for (node in matching(copy)) {
-      new <- map[[xml2::xml_text(node)]]
-      if (inherits(node, "xml_node") && is_attribute_node(node)) {
-        xml2::xml_set_attr(xml2::xml_find_first(node, ".."), xml2::xml_name(node), new)
-      } else {
-        xml2::xml_text(node) <- new
-      }
-    }
+    replace_references(copy, map)
 
     if (is_styles && !is.null(renames)) {
       rename_style_names(copy, renames)
@@ -245,4 +221,34 @@ xpath_literal <- function(x) {
 
   parts <- strsplit(x, "'", fixed = TRUE)[[1]]
   sprintf("concat(%s)", paste(sprintf("'%s'", parts), collapse = ", \"'\", "))
+}
+
+#' Attributes and element texts of a document that are a name of `map`
+#' @noRd
+matching_references <- function(doc, map) {
+  prefixes <- unique(sub("/.*$", "", names(map)))
+  starts <- paste(sprintf("starts-with(., '%s/')", prefixes), collapse = " or ")
+
+  nodes <- c(
+    as.list(xml2::xml_find_all(doc, sprintf("//@*[%s]", starts))),
+    as.list(xml2::xml_find_all(doc, sprintf("//*[not(*)][%s]", starts)))
+  )
+  keep <- vapply(nodes, function(node) xml2::xml_text(node) %in% names(map), logical(1))
+
+  nodes[keep]
+}
+
+#' Replace the references named by `map` (old to new) in a document, in place
+#' @noRd
+replace_references <- function(doc, map) {
+  for (node in matching_references(doc, map)) {
+    new <- map[[xml2::xml_text(node)]]
+    if (is_attribute_node(node)) {
+      xml2::xml_set_attr(xml2::xml_find_first(node, ".."), xml2::xml_name(node), new)
+    } else {
+      xml2::xml_text(node) <- new
+    }
+  }
+
+  invisible(doc)
 }
