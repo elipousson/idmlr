@@ -68,6 +68,8 @@ the object was not created from a file.
 Properties are accessed with \code{@}, e.g. \code{idml@contents}. The class validator
 checks that \code{contents} has a "mimetype" part with the value
 \code{"application/vnd.adobe.indesign-idml-package"}, and that "mimetype" is the
-first of the \code{entries} (when there are any).
+first of the \code{entries} (when there are any). If "META-INF/container.xml" is
+present, it must have a \code{rootfile} with \code{full-path="designmap.xml"} and
+\code{contents} must have that "designmap.xml" part.
 }
 

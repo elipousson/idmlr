@@ -24,7 +24,9 @@ idml_mimetype <- "application/vnd.adobe.indesign-idml-package"
 #' Properties are accessed with `@`, e.g. `idml@contents`. The class validator
 #' checks that `contents` has a "mimetype" part with the value
 #' `"application/vnd.adobe.indesign-idml-package"`, and that "mimetype" is the
-#' first of the `entries` (when there are any).
+#' first of the `entries` (when there are any). If "META-INF/container.xml" is
+#' present, it must have a `rootfile` with `full-path="designmap.xml"` and
+#' `contents` must have that "designmap.xml" part.
 #'
 #' @param file File name for input IDML file.
 #' @param path Path to location of unzipped IDML file. This is the directory
@@ -85,9 +87,46 @@ idml <- S7::new_class(
       msgs <- c(msgs, "\"mimetype\" must be the first of @entries")
     }
 
+    msgs <- c(msgs, validate_container(self@contents))
+
     msgs
   }
 )
+
+#' Check META-INF/container.xml, when present, points to designmap.xml
+#' @returns A character vector of problems (empty if none).
+#' @noRd
+validate_container <- function(contents) {
+  container <- contents[["META-INF"]][["container.xml"]]
+
+  if (is.null(container)) {
+    return(character())
+  }
+
+  if (!inherits(container, "xml_document")) {
+    return("META-INF/container.xml must be an xml_document")
+  }
+
+  rootfiles <- xml2::xml_find_all(
+    container,
+    "//*[local-name() = 'rootfile']"
+  )
+  paths <- xml2::xml_attr(rootfiles, "full-path")
+
+  if (length(paths) == 0) {
+    return("META-INF/container.xml must have a rootfile")
+  }
+
+  if (!"designmap.xml" %in% paths) {
+    return("META-INF/container.xml must have a rootfile with full-path \"designmap.xml\"")
+  }
+
+  if (is.null(contents[["designmap.xml"]])) {
+    return("@contents must have a \"designmap.xml\" part")
+  }
+
+  character()
+}
 
 #' @rdname idml
 #' @name new_idml
