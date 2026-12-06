@@ -96,3 +96,31 @@ test_that("missing resource parts give a helpful error", {
 
   expect_error(idml_get_fonts(idml), "Resources/Fonts.xml")
 })
+
+ink_xml <- '
+<Ink Self="Ink/$ID/Process Cyan" Name="$ID/Process Cyan" Angle="75" ConvertToProcess="false" Frequency="70" NeutralDensity="0.61" PrintInk="true" TrapOrder="1" InkType="Normal"/>
+<Ink Self="Ink/PANTONE 429 C" Name="PANTONE 429 C" Angle="45" ConvertToProcess="true" Frequency="70" NeutralDensity="0.3674" PrintInk="false" TrapOrder="5" InkType="Normal" AliasInkName="Gray"/>
+<Color Self="Color/Black" Name="Black" Space="CMYK" Model="Process" ColorValue="0 0 0 100"/>'
+
+test_that("idml_get_inks() returns one row per ink", {
+  inks <- idml_get_inks(idml_with_resources(graphic = ink_xml))
+
+  expect_s3_class(inks, "tbl_df")
+  expect_equal(inks$self, c("Ink/$ID/Process Cyan", "Ink/PANTONE 429 C"))
+  expect_equal(inks$name, c("Process Cyan", "PANTONE 429 C"))
+  expect_equal(inks$built_in, c(TRUE, FALSE))
+  expect_equal(inks$ink_type, c("Normal", "Normal"))
+  expect_equal(inks$alias_ink_name, c(NA, "Gray"))
+  expect_equal(inks$convert_to_process, c(FALSE, TRUE))
+  expect_equal(inks$print_ink, c(TRUE, FALSE))
+  expect_equal(inks$angle, c(75, 45))
+  expect_equal(inks$neutral_density, c(0.61, 0.3674))
+  expect_equal(inks$trap_order, c(1L, 5L))
+})
+
+test_that("idml_get_inks() works without inks and on the bundled file", {
+  expect_equal(nrow(idml_get_inks(idml_with_resources(graphic = "<Color Self='c' Name='c'/>"))), 0)
+
+  inks <- idml_get_inks(bundled_idml())
+  expect_true(all(c("Process Cyan", "Process Black") %in% inks$name))
+})

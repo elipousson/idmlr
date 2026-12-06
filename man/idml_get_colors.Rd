@@ -39,7 +39,8 @@ columns from \code{\link[=idml_get_styles]{idml_get_styles()}} and \code{\link[=
 here.
 }
 \details{
-Inks, stroke styles, and other contents of \code{Graphic.xml} are not included.
+Inks and stroke styles are not included; see \code{\link[=idml_get_inks]{idml_get_inks()}} and
+\code{\link[=idml_get_stroke_styles]{idml_get_stroke_styles()}}.
 }
 \examples{
 path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")

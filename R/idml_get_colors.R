@@ -9,7 +9,8 @@ color_elements <- c("Color", "Tint", "Gradient", "MixedInk", "MixedInkGroup", "S
 #' columns from [idml_get_styles()] and [idml_get_page_items()] match `self`
 #' here.
 #'
-#' Inks, stroke styles, and other contents of `Graphic.xml` are not included.
+#' Inks and stroke styles are not included; see [idml_get_inks()] and
+#' [idml_get_stroke_styles()].
 #'
 #' @inheritParams idml_get_xml
 #' @returns A tibble with a row for each swatch. The main columns are:
