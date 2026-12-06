@@ -20,7 +20,7 @@ A tibble with a row for each font. The main columns are \code{self},
 and \code{status}. Other attributes stored in the file, such as \code{version} and
 \code{writing_script}, follow in \code{snake_case}.
 
-Composite fonts are not included.
+Composite fonts are not included; see \code{\link[=idml_get_composite_fonts]{idml_get_composite_fonts()}}.
 }
 \description{
 \code{\link[=idml_get_fonts]{idml_get_fonts()}} returns the fonts listed in the document, one row per

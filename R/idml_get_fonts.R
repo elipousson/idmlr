@@ -18,7 +18,7 @@
 #'   and `status`. Other attributes stored in the file, such as `version` and
 #'   `writing_script`, follow in `snake_case`.
 #'
-#'   Composite fonts are not included.
+#'   Composite fonts are not included; see [idml_get_composite_fonts()].
 #' @examples
 #' path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 #' idml <- read_idml(path)
