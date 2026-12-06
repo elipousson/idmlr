@@ -11,8 +11,13 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-The goal of idmlr is to read and (eventually) modify and write InDesign
-Markup Language (IDML) files.
+idmlr reads, modifies, and writes InDesign Markup Language (IDML) files.
+An IDML file is a zip archive of XML parts. idmlr reads it into an
+`idml` object, gives you data frames for the text, styles, resources,
+and layout, and lets you change styles and write a new file.
+
+idmlr works on the XML only. It does not need InDesign, and it has not
+been tested by opening its output in InDesign.
 
 ## Installation
 
@@ -37,7 +42,7 @@ idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "i
 
 idml
 #> <idml>: 'letter_portrait_standard.idml'
-#> Extracted to: '/private/var/folders/3f/50m42dx1333_dfqb5772j6_40000gn/T/RtmpcmjMTF/idml_26971bf93749'
+#> Extracted to: '/private/var/folders/3f/50m42dx1333_dfqb5772j6_40000gn/T/Rtmpn6sJle/idml_17e6c3a1f9318'
 #> Spreads: 1, master spreads: 1, stories: 1
 ```
 
@@ -110,3 +115,105 @@ idml_get_xml(idml, "Resources/Fonts.xml")
 #> [4] <FontFamily Self="di222" Name="Courier New">\n  <Font Self="di222FontnCou ...
 #> [5] <CompositeFont Self="CompositeFont/$ID/[No composite font]" Name="$ID/[No ...
 ```
+
+## Finding out how styles are used
+
+Count where each style is applied, and which other styles depend on it:
+
+``` r
+idml_count_style_usage(idml, type = "paragraph")
+#> # A tibble: 13 × 12
+#>    style_type self   name  group is_default defined count n_stories n_characters
+#>    <chr>      <chr>  <chr> <chr> <lgl>      <lgl>   <int>     <int>        <int>
+#>  1 paragraph  Parag… $ID/… <NA>  TRUE       TRUE        0         0            0
+#>  2 paragraph  Parag… $ID/… <NA>  TRUE       TRUE        1         1            0
+#>  3 paragraph  Parag… Para… <NA>  FALSE      TRUE        0         0            0
+#>  4 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#>  5 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#>  6 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#>  7 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#>  8 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#>  9 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#> 10 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#> 11 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#> 12 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#> 13 paragraph  Parag… Tabl… <NA>  FALSE      TRUE        0         0            0
+#> # ℹ 3 more variables: n_based_on <int>, n_next_style <int>,
+#> #   n_referenced_by <int>
+
+idml_get_style_dependencies(idml)
+#> # A tibble: 120 × 7
+#>    source_type source     source_name relation target_type target target_defined
+#>    <chr>       <chr>      <chr>       <chr>    <chr>       <chr>  <lgl>         
+#>  1 paragraph   Paragraph… $ID/[No pa… fill_co… color       Color… TRUE          
+#>  2 paragraph   Paragraph… $ID/[No pa… stroke_… swatch      Swatc… TRUE          
+#>  3 paragraph   Paragraph… $ID/Normal… next_st… paragraph   Parag… TRUE          
+#>  4 paragraph   Paragraph… Paragraph   next_st… paragraph   Parag… TRUE          
+#>  5 paragraph   Paragraph… TableCapti… next_st… paragraph   Parag… TRUE          
+#>  6 paragraph   Paragraph… TablePar    next_st… paragraph   Parag… TRUE          
+#>  7 paragraph   Paragraph… TablePar >… next_st… paragraph   Parag… TRUE          
+#>  8 paragraph   Paragraph… TablePar >… next_st… paragraph   Parag… TRUE          
+#>  9 paragraph   Paragraph… TablePar >… next_st… paragraph   Parag… TRUE          
+#> 10 paragraph   Paragraph… TablePar >… next_st… paragraph   Parag… TRUE          
+#> # ℹ 110 more rows
+```
+
+Other getters cover the rest of the document: `idml_get_colors()`,
+`idml_get_inks()`, `idml_get_stroke_styles()`, `idml_get_fonts()`,
+`idml_get_composite_fonts()`, `idml_get_toc_styles()`,
+`idml_get_layers()`, `idml_get_pages()`, `idml_get_spreads()`,
+`idml_get_parent_pages()`, `idml_get_page_items()`,
+`idml_get_stories()`, `idml_get_links()`, `idml_get_sections()`,
+`idml_get_text_variables()`, `idml_get_preferences()`,
+`idml_get_metadata()`, and `idml_get_tags()`.
+
+## Changing styles and writing a file
+
+Functions that change an `idml` object return a new object and leave the
+original alone. Styles are identified by their `self` value. Renaming or
+moving a style also updates every reference to it in the styles and in
+the text.
+
+``` r
+new <- idml |>
+  idml_add_styles(
+    data.frame(style_type = "paragraph", name = "Pull quote", based_on = "ParagraphStyle/$ID/[No paragraph style]")
+  ) |>
+  idml_rename_styles(from = "ParagraphStyle/Pull quote", to = "Callout")
+
+tail(idml_get_styles(new, type = "paragraph")$name, 3)
+#> [1] "TablePar > TableHeader > CenterAlign"
+#> [2] "TablePar > TableHeader > RightAlign" 
+#> [3] "Callout"
+```
+
+`write_idml()` writes the result to a new file. It will not overwrite a
+file unless you ask it to.
+
+``` r
+path <- tempfile(fileext = ".idml")
+write_idml(new, path)
+tail(idml_get_styles(read_idml(path), type = "paragraph")$name, 3)
+#> [1] "TablePar > TableHeader > CenterAlign"
+#> [2] "TablePar > TableHeader > RightAlign" 
+#> [3] "Callout"
+```
+
+| Function | What it does |
+|----|----|
+| `idml_update_styles()` | Change style properties from a data frame, like the one `idml_get_styles()` returns |
+| `idml_add_styles()` | Add new styles |
+| `idml_rename_styles()` | Rename styles and update references to them |
+| `idml_move_styles()` | Move styles to another style group |
+| `idml_rename_style_groups()` | Rename a style group and the styles in it |
+| `idml_delete_styles()` | Delete styles, optionally replacing uses of them with another style |
+| `idml_import_styles()` | Copy styles, and the colors and other resources they need, from another file |
+| `write_idml()` | Write an `idml` object to a file |
+
+## Limits
+
+- Only styles can be changed so far. Text, pages, and page items are
+  read-only.
+- `idml_import_styles()` does not copy fonts, composite fonts, or parent
+  pages. It reports fonts the target file lacks.
+- Group names that contain a colon are not supported.
