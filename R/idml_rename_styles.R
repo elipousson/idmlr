@@ -58,9 +58,21 @@ idml_rename_styles <- function(idml, from, to, error_call = caller_env()) {
     )
   }
 
+  found <- locate_styles(idml, from, error_call = error_call)
+
+  renames <- plan_renames(found$nodes, to)
+  check_new_selves(renames, found, error_call = error_call)
+
+  apply_renames(idml, renames)
+}
+
+#' Find the nodes of the styles to change, with checks shared by rename/move
+#' @returns A list with the `nodes` of `from`, all `selves` and `position`.
+#' @noRd
+locate_styles <- function(idml, from, error_call) {
   styles_doc <- idml@contents[["Resources"]][["Styles.xml"]]
   if (is.null(styles_doc)) {
-    cli_abort("{.arg idml} has no styles to rename.", call = error_call)
+    cli_abort("{.arg idml} has no styles to change.", call = error_call)
   }
 
   all_styles <- xml2::xml_find_all(
@@ -72,7 +84,7 @@ idml_rename_styles <- function(idml, from, to, error_call = caller_env()) {
   position <- match(from, selves)
   if (anyNA(position)) {
     cli_abort(
-      "Can't find {cli::qty(sum(is.na(position)))}style{?s} to rename:
+      "Can't find {cli::qty(sum(is.na(position)))}style{?s}:
        {.val {from[is.na(position)]}}.",
       call = error_call
     )
@@ -81,25 +93,33 @@ idml_rename_styles <- function(idml, from, to, error_call = caller_env()) {
   built_in <- grepl("$ID/", from, fixed = TRUE)
   if (any(built_in)) {
     cli_abort(
-      "Can't rename built-in {cli::qty(sum(built_in))}style{?s}: {.val {from[built_in]}}.",
+      "Can't change built-in {cli::qty(sum(built_in))}style{?s}: {.val {from[built_in]}}.",
       call = error_call
     )
   }
 
-  renames <- plan_renames(all_styles[position], to)
+  list(nodes = all_styles[position], selves = selves, position = position)
+}
 
-  new_selves <- renames$new_self
-  taken <- (new_selves %in% selves[-position]) | duplicated(new_selves)
+#' Stop if a new `self` is used by another style or twice
+#' @noRd
+check_new_selves <- function(renames, found, error_call) {
+  taken <- (renames$new_self %in% found$selves[-found$position]) |
+    duplicated(renames$new_self)
+
   if (any(taken)) {
     cli_abort(
-      "Can't rename to a name that is already used: {.val {renames$to[taken]}}.",
+      "Can't use a name that is already used by a style in the same group: {.val {renames$to[taken]}}.",
       call = error_call
     )
   }
+}
 
+#' Rewrite references and names for the planned renames
+#' @noRd
+apply_renames <- function(idml, renames, error_call = caller_env()) {
   map <- stats::setNames(renames$new_self, renames$old_self)
   idml@contents <- rename_references(idml@contents, map, renames)
-
   validate_idml(idml, error_call = error_call)
 
   idml
