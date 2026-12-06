@@ -87,3 +87,47 @@ test_that("the getters work on the bundled file and with no spreads", {
   expect_equal(nrow(idml_get_parent_pages(idml)), 0)
   expect_equal(nrow(idml_get_pages(idml)), 0)
 })
+
+test_that("idml_get_sections() reads sections from designmap.xml", {
+  idml <- bundled_idml()
+  sections <- idml_get_sections(idml)
+
+  expect_s3_class(sections, "tbl_df")
+  expect_gte(nrow(sections), 1)
+  expect_named(
+    sections,
+    c(
+      "self", "order", "name", "page_start", "page_start_name", "length",
+      "continue_numbering", "page_number_start", "page_number_style",
+      "include_prefix", "prefix", "marker", "alternate_layout"
+    )
+  )
+  expect_equal(sections$order, seq_len(nrow(sections)))
+  expect_type(sections$continue_numbering, "logical")
+  expect_equal(sections$page_number_style[[1]], "Arabic")
+})
+
+test_that("idml_get_sections() handles numbering starts and missing sections", {
+  idml <- spreads_idml()
+  idml@contents[["designmap.xml"]] <- xml2::read_xml('
+    <Document xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
+      <Section Self="s1" Length="2" Name="Front" ContinueNumbering="false" PageNumberStart="5"
+        IncludeSectionPrefix="true" SectionPrefix="F-" Marker="" PageStart="p2">
+        <Properties><PageNumberStyle type="enumeration">UpperRoman</PageNumberStyle></Properties>
+      </Section>
+      <Section Self="s2" Length="1" Name="" ContinueNumbering="true"
+        IncludeSectionPrefix="false" PageStart="p1"/>
+    </Document>')
+
+  sections <- idml_get_sections(idml)
+
+  expect_equal(sections$self, c("s1", "s2"))
+  expect_equal(sections$page_start_name, c("1", "2"))
+  expect_equal(sections$page_number_start, c(5L, NA))
+  expect_equal(sections$page_number_style, c("UpperRoman", NA))
+  expect_equal(sections$include_prefix, c(TRUE, FALSE))
+  expect_equal(sections$prefix, c("F-", NA))
+
+  idml@contents[["designmap.xml"]] <- xml2::read_xml("<Document/>")
+  expect_equal(nrow(idml_get_sections(idml)), 0)
+})
