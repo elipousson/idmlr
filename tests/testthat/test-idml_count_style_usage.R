@@ -124,7 +124,8 @@ test_that("all types are counted by default, with one row per style", {
     usage,
     c(
       "style_type", "self", "name", "group", "is_default", "defined", "count",
-      "n_stories", "n_characters", "n_based_on", "n_next_style"
+      "n_stories", "n_characters", "n_based_on", "n_next_style",
+      "n_referenced_by"
     )
   )
 })

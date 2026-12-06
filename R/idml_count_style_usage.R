@@ -21,7 +21,8 @@
 #' use [idml_get_page_items()].
 #'
 #' A count of `0` does not always mean a style is safe to delete: check
-#' `n_based_on` and `n_next_style` first, because other styles may depend on it.
+#' `n_referenced_by` first, because other styles may depend on it (see
+#' [idml_get_style_dependencies()] for which).
 #'
 #' @inheritParams idml_get_styles
 #' @param type Types of style to count. Defaults to all types except TOC styles.
@@ -38,6 +39,11 @@
 #'     object, table, and cell styles.
 #'   - `n_based_on`, `n_next_style`: The number of styles that are based on the
 #'     style, or that have it as their next style.
+#'   - `n_referenced_by`: The number of other styles that refer to the style in
+#'     any way, including `based_on` and `next_style` and also references such
+#'     as a bullet's character style, a table style's cell styles, or the
+#'     paragraph styles formatted by a TOC style (see
+#'     [idml_get_style_dependencies()]).
 #' @examples
 #' path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 #' idml <- read_idml(path)
@@ -72,9 +78,18 @@ idml_count_style_usage <- function(idml,
   result$n_based_on <- count_references(result$self, styles$based_on)
   result$n_next_style <- count_references(result$self, styles[["next_style"]])
 
+  dependencies <- idml_get_style_dependencies(idml, error_call = error_call)
+  dependencies <- dependencies[dependencies$source != dependencies$target, ]
+  result$n_referenced_by <- vapply(
+    result$self,
+    function(self) length(unique(dependencies$source[dependencies$target == self])),
+    integer(1),
+    USE.NAMES = FALSE
+  )
+
   columns <- c(
     "style_type", "self", "name", "group", "is_default", "defined", "count",
-    "n_stories", "n_characters", "n_based_on", "n_next_style"
+    "n_stories", "n_characters", "n_based_on", "n_next_style", "n_referenced_by"
   )
 
   tibble::as_tibble(result[columns])

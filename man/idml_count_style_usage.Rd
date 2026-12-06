@@ -35,6 +35,11 @@ styles.
 object, table, and cell styles.
 \item \code{n_based_on}, \code{n_next_style}: The number of styles that are based on the
 style, or that have it as their next style.
+\item \code{n_referenced_by}: The number of other styles that refer to the style in
+any way, including \code{based_on} and \code{next_style} and also references such
+as a bullet's character style, a table style's cell styles, or the
+paragraph styles formatted by a TOC style (see
+\code{\link[=idml_get_style_dependencies]{idml_get_style_dependencies()}}).
 }
 }
 \description{
@@ -62,7 +67,8 @@ paragraph style can't be determined reliably. To see where text frames are,
 use \code{\link[=idml_get_page_items]{idml_get_page_items()}}.
 
 A count of \code{0} does not always mean a style is safe to delete: check
-\code{n_based_on} and \code{n_next_style} first, because other styles may depend on it.
+\code{n_referenced_by} first, because other styles may depend on it (see
+\code{\link[=idml_get_style_dependencies]{idml_get_style_dependencies()}} for which).
 }
 
 \examples{
