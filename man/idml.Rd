@@ -2,20 +2,16 @@
 % Please edit documentation in R/idml.R
 \name{idml}
 \alias{idml}
+\alias{idml-class}
 \alias{new_idml}
 \alias{validate_idml}
-\title{S3 object functions for idml class objects}
+\title{The \code{idml} class}
 \usage{
+idml(file = character(), path = character(), contents = list())
+
 new_idml(file, path, contents, error_call = caller_env())
 
-validate_idml(
-  idml,
-  what = "idml",
-  nm = c("file", "path", "contents"),
-  type = "application/vnd.adobe.indesign-idml-package",
-  arg = caller_arg(idml),
-  error_call = caller_env()
-)
+validate_idml(idml, arg = caller_arg(idml), error_call = caller_env())
 }
 \arguments{
 \item{file}{File name for input IDML file.}
@@ -32,14 +28,26 @@ mentioned in error messages as the source of the error. See the
 
 \item{idml}{An \code{idml} class object.}
 
-\item{type}{MIMETYPE value to use in validating \code{idml} objects.}
-
-\item{arg}{An argument name as a string. This argument
-will be mentioned in error messages as the input that is at the
-origin of a problem.}
+\item{arg}{An argument name for \code{idml} used in error messages.}
 }
 \description{
-\code{\link[=new_idml]{new_idml()}} creates a idml class object from a file path and contents.
-\code{\link[=validate_idml]{validate_idml()}} checks idml objects. Used by \code{\link[=read_idml]{read_idml()}} to create idml
-objects from a file and by other functions to validate input idml objects.
+An \code{idml} object represents an unzipped IDML package. It is modelled on the
+way the officer package represents Word documents: the parts of the package
+are parsed once and held in memory as \code{xml_document} objects.
 }
+\section{Properties}{
+
+\itemize{
+\item \code{file}: File name of the source IDML file (a string).
+\item \code{path}: Directory the IDML file was extracted to (a string).
+\item \code{contents}: A named list of parts. Top-level XML files (e.g.
+"designmap.xml") are \code{xml_document} objects, the "mimetype" part is a
+string, and directories (e.g. "Resources", "Spreads", "Stories") are named
+lists of \code{xml_document} objects.
+}
+
+Properties are accessed with \code{@}, e.g. \code{idml@contents}. The class validator
+checks that \code{contents} has a "mimetype" part with the value
+\code{"application/vnd.adobe.indesign-idml-package"}.
+}
+

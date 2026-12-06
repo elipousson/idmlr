@@ -10,106 +10,169 @@ has_xml_ext <- function(string, ignore.case = TRUE) {
 #' Read an InDesign Markup Language (IDML) file to a `idml` object
 #'
 #' [read_idml()] takes a file path for an `idml` file and returns an `idml`
-#' object: a list containing a file name, file path, and the contents of the
-#' file as a list of `xml_document` objects and character vectors (for the
-#' MIMETYPE file only).
+#' object: a list containing a file name, the directory the file was extracted
+#' to, and the contents of the file as a list of `xml_document` objects and
+#' character vectors (for the MIMETYPE file only).
 #'
-#' @param file Path to a file ending in a `.idml` file extension.
-#' @param exdir Directory to extract files to when using [utils::unzip()],
-#'   Default: `tempdir()`.
+#' @param file Path or URL to a file ending in a `.idml` file extension.
+#' @param exdir Directory to extract files to when using [utils::unzip()].
+#'   Default: a new temporary directory created for each call. Only files
+#'   extracted from `file` are read, so `exdir` may already contain other files.
 #' @param ... Additional parameters passed to [xml2::read_xml()]
+#' @inheritParams rlang::args_error_context
+#' @section Options:
+#' When `file` is a URL, the download timeout in seconds is taken from
+#' `getOption("idmlr.timeout")` (default: 60).
+#'
 #' @returns A `idml` class object.
 #' @seealso
 #'  [xml2::read_xml()]
 #' @rdname read_idml
 #' @export
-#' @importFrom utils unzip
+#' @importFrom utils unzip download.file
 #' @importFrom cli cli_abort
-#' @importFrom fs dir_ls
-#' @importFrom purrr map
 read_idml <- function(file,
                       ...,
-                      exdir = tempdir()) {
-  if (is_url(file)) {
-    url <- file
-    file <- file.path(tempdir(), basename(url))
+                      exdir = tempfile("idml_"),
+                      error_call = caller_env()) {
+  check_string(exdir, call = error_call)
 
-    download.file(
-      url = url,
-      destfile = file,
-      quiet = TRUE
-    )
+  if (is_string(file) && is_url(file)) {
+    file <- download_idml(file, error_call = error_call)
   }
 
-  if (!file.exists(file)) {
+  if (!is_string(file) || !file.exists(file)) {
     cli::cli_abort(
-      "{.arg file} must be an existing file or valid URL."
+      "{.arg file} must be an existing file or valid URL.",
+      call = error_call
     )
   }
 
-  try_fetch(
+  if (is_indd_file(file)) {
+    cli::cli_abort(
+      c(
+        "{.file {basename(file)}} is a native InDesign document, not IDML.",
+        "i" = "In InDesign, use {.emph File > Save a Copy} and choose
+               {.val InDesign CS4 or later (IDML)} to export an IDML file."
+      ),
+      call = error_call
+    )
+  }
+
+  if (!is_zip_file(file)) {
+    cli::cli_abort(
+      c(
+        "{.file {basename(file)}} is not a zipped IDML package.",
+        "i" = "Single-file formats ({.val .idms}, {.val .icml}) are not
+               supported yet."
+      ),
+      call = error_call
+    )
+  }
+
+  dir.create(exdir, recursive = TRUE, showWarnings = FALSE)
+
+  extracted <- try_fetch(
     utils::unzip(
       zipfile = file,
       exdir = exdir
     ),
     warning = function(cnd) {
       cli_abort(
-        cnd$message
+        "Can't extract {.file {file}}.",
+        parent = cnd,
+        call = error_call
       )
     }
   )
 
-  contents_list <- fs::dir_ls(exdir, recurse = FALSE)
+  exdir <- normalizePath(exdir, winslash = "/", mustWork = TRUE)
+  extracted <- normalizePath(extracted, winslash = "/", mustWork = TRUE)
+  rel_paths <- substring(extracted, nchar(exdir) + 2L)
 
-  contents <- purrr::map(
-    contents_list,
-    function(path) {
-      read_idml_xml_document(path, ...)
-    }
-  )
-
-  contents <- set_names(contents, basename(contents_list))
+  contents <- read_idml_parts(extracted, rel_paths, ...)
 
   new_idml(
     file = basename(file),
-    path = file.path(exdir, basename(file)),
-    contents = contents
+    path = exdir,
+    contents = contents,
+    error_call = error_call
   )
 }
 
-#' Read a list of xml_document objects from a directory or file path
-#'
-#' [read_idml_xml_document()] uses [purrr::map()] and [xml2::read_xml()] to read
-#' a list of `xml_document` from the files and directories created by an
-#' unzipped IDML file.
-#'
+#' Download an IDML file to a temporary directory
 #' @noRd
-#' @importFrom fs dir_ls
-#' @importFrom xml2 read_xml
-#' @importFrom purrr map
-read_idml_xml_document <- function(path, ..., glob = "*.xml", recurse = FALSE) {
-  if (dir.exists(path)) {
-    files <- fs::dir_ls(path, glob = glob, recurse = recurse)
-  } else {
-    stopifnot(file.exists(path))
+download_idml <- function(url, error_call = caller_env()) {
+  timeout <- getOption("idmlr.timeout", 60)
+  check_number_decimal(timeout, min = 0, call = error_call)
 
-    if (basename(path) == "mimetype") {
-      return(suppressWarnings(readLines(path)))
-    }
+  destfile <- file.path(tempfile("idml_download_"), basename(url))
+  dir.create(dirname(destfile), recursive = TRUE)
 
-    if (has_xml_ext(path)) {
-      return(xml2::read_xml(path, ...))
-    }
+  old_timeout <- getOption("timeout")
+  options(timeout = timeout)
+  on.exit(options(timeout = old_timeout), add = TRUE)
 
-    return(NULL)
-  }
-
-  file_list <- purrr::map(
-    files,
-    function(file) {
-      xml2::read_xml(file, ...)
+  try_fetch(
+    {
+      status <- utils::download.file(url, destfile = destfile, quiet = TRUE)
+      if (!identical(status, 0L)) {
+        cli_abort("Download failed with status {status}.")
+      }
+    },
+    error = function(cnd) {
+      cli_abort(
+        "Can't download {.url {url}}.",
+        parent = cnd,
+        call = error_call
+      )
+    },
+    warning = function(cnd) {
+      cli_abort(
+        "Can't download {.url {url}}.",
+        parent = cnd,
+        call = error_call
+      )
     }
   )
 
-  set_names(file_list, basename(files))
+  destfile
+}
+
+#' Read the extracted parts of an IDML package
+#'
+#' Top-level XML files and the mimetype file are returned directly. Files in
+#' sub-directories (e.g. "Resources/Styles.xml") are returned as a named list
+#' for each sub-directory. Non-XML files are skipped.
+#'
+#' @param files Absolute paths of extracted files.
+#' @param rel_paths Paths of `files` relative to the extraction directory.
+#' @noRd
+#' @importFrom xml2 read_xml
+read_idml_parts <- function(files, rel_paths, ...) {
+  parts <- strsplit(rel_paths, "/", fixed = TRUE)
+  contents <- list()
+
+  for (i in seq_along(files)) {
+    part <- parts[[i]]
+    file_name <- part[[length(part)]]
+
+    if (identical(rel_paths[[i]], "mimetype")) {
+      value <- suppressWarnings(readLines(files[[i]]))
+    } else if (has_xml_ext(file_name)) {
+      value <- xml2::read_xml(files[[i]], ...)
+    } else {
+      next
+    }
+
+    if (length(part) == 1) {
+      contents[[file_name]] <- value
+    } else {
+      # Only one level of sub-directory is part of the IDML package structure
+      dir_name <- part[[1]]
+      contents[[dir_name]][[file_name]] <- value
+    }
+  }
+
+  contents
 }

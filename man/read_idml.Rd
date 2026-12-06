@@ -4,25 +4,37 @@
 \alias{read_idml}
 \title{Read an InDesign Markup Language (IDML) file to a \code{idml} object}
 \usage{
-read_idml(file, ..., exdir = tempdir())
+read_idml(file, ..., exdir = tempfile("idml_"), error_call = caller_env())
 }
 \arguments{
-\item{file}{Path to a file ending in a \code{.idml} file extension.}
+\item{file}{Path or URL to a file ending in a \code{.idml} file extension.}
 
 \item{...}{Additional parameters passed to \code{\link[xml2:read_xml]{xml2::read_xml()}}}
 
-\item{exdir}{Directory to extract files to when using \code{\link[utils:unzip]{utils::unzip()}},
-Default: \code{tempdir()}.}
+\item{exdir}{Directory to extract files to when using \code{\link[utils:unzip]{utils::unzip()}}.
+Default: a new temporary directory created for each call. Only files
+extracted from \code{file} are read, so \code{exdir} may already contain other files.}
+
+\item{error_call}{The execution environment of a currently
+running function, e.g. \code{caller_env()}. The function will be
+mentioned in error messages as the source of the error. See the
+\code{call} argument of \code{\link[rlang:abort]{abort()}} for more information.}
 }
 \value{
 A \code{idml} class object.
 }
 \description{
 \code{\link[=read_idml]{read_idml()}} takes a file path for an \code{idml} file and returns an \code{idml}
-object: a list containing a file name, file path, and the contents of the
-file as a list of \code{xml_document} objects and character vectors (for the
-MIMETYPE file only).
+object: a list containing a file name, the directory the file was extracted
+to, and the contents of the file as a list of \code{xml_document} objects and
+character vectors (for the MIMETYPE file only).
 }
+\section{Options}{
+
+When \code{file} is a URL, the download timeout in seconds is taken from
+\code{getOption("idmlr.timeout")} (default: 60).
+}
+
 \seealso{
 \code{\link[xml2:read_xml]{xml2::read_xml()}}
 }

@@ -6,4 +6,8 @@
 ^docs$
 ^pkgdown$
 ^\.github$
-^dev\*
+^dev$
+^inst/examples$
+^inst/indd$
+^TODO\.md$
+^HANDOFF\.md$
