@@ -44,14 +44,22 @@ idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "i
 idml
 ```
 
-You can then get the styles from the `idml` object as a list or in a `xml_document` format:
+Use the `idml_get_*()` functions to get data frames of the text and styles in the file:
 
 ```{r}
-get_idml_styles(idml)
+idml_get_paragraphs(idml)
+
+idml_get_styles(idml, type = "paragraph")
 ```
 
-You can also get fonts and other resources or metadata:
+Style properties are also available in a long format, with inherited values filled in if you set `values = "resolved"`:
 
 ```{r}
-get_idml_fonts(idml)
+idml_get_style_properties(idml, type = "paragraph", values = "resolved")
+```
+
+Use `idml_get_xml()` to get the underlying XML for any part of the file:
+
+```{r}
+idml_get_xml(idml, "Resources/Fonts.xml")
 ```

@@ -36,36 +36,72 @@ This is a basic example which shows you how to read an IDML file:
 idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "idmlr"))
 
 idml
-#> <idml[3]>
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        file 
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               letter_portrait_standard.idml 
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        path 
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  /var/folders/3f/50m42dx1333_dfqb5772j6_40000gn/T//RtmpCr945k/letter_portrait_standard.idml 
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    contents 
-#> <pointer: 0x140e93220>, <pointer: 0x140e92f00>, <pointer: 0x140e94bd0>, <pointer: 0x140e94840>, <pointer: 0x140ebe840>, <pointer: 0x140ebe580>, <pointer: 0x140ec8070>, <pointer: 0x140ec1ac0>, <pointer: 0x120213a40>, <pointer: 0x1202136f0>, <pointer: 0x1202275b0>, <pointer: 0x120213830>, <pointer: 0x12028b150>, <pointer: 0x12028aee0>, <pointer: 0x1202ffdc0>, <pointer: 0x1202ffad0>, <pointer: 0x1203087d0>, <pointer: 0x120308470>, <pointer: 0x12030a040>, <pointer: 0x120309cf0>, <pointer: 0x12030b430>, <pointer: 0x12030b0e0>, <pointer: 0x12030c370>, <pointer: 0x12030c0a0>, application/vnd.adobe.indesign-idml-package
+#> <idml>: 'letter_portrait_standard.idml'
+#> Extracted to: '/private/var/folders/3f/50m42dx1333_dfqb5772j6_40000gn/T/RtmpcmjMTF/idml_26971bf93749'
+#> Spreads: 1, master spreads: 1, stories: 1
 ```
 
-You can then get the styles from the `idml` object as a list or in a
-`xml_document` format:
+Use the `idml_get_*()` functions to get data frames of the text and
+styles in the file:
 
 ``` r
-get_idml_styles(idml)
-#> {xml_document}
-#> <Styles DOMVersion="18.5" xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
-#> [1] <RootCharacterStyleGroup Self="u7f">\n  <CharacterStyle Self="CharacterSt ...
-#> [2] <RootParagraphStyleGroup Self="u7e">\n  <ParagraphStyle Self="ParagraphSt ...
-#> [3] <TOCStyle Self="TOCStyle/$ID/DefaultTOCStyleName" TitleStyle="ParagraphSt ...
-#> [4] <RootCellStyleGroup Self="u8e">\n  <CellStyle Self="CellStyle/$ID/[None]" ...
-#> [5] <RootTableStyleGroup Self="u90">\n  <TableStyle Self="TableStyle/$ID/[No  ...
-#> [6] <RootObjectStyleGroup Self="u99">\n  <ObjectStyle Self="ObjectStyle/$ID/[ ...
-#> [7] <TrapPreset Self="TrapPreset/$ID/k[No Trap Preset]" Name="$ID/k[No Trap P ...
-#> [8] <TrapPreset Self="TrapPreset/$ID/kDefaultTrapStyleName" Name="$ID/kDefaul ...
+idml_get_paragraphs(idml)
+#> # A tibble: 1 × 7
+#>   story table cell  paragraph paragraph_style              character_style text 
+#>   <chr> <chr> <chr>     <int> <chr>                        <chr>           <chr>
+#> 1 u2d5  <NA>  <NA>          1 ParagraphStyle/$ID/NormalPa… CharacterStyle… ""
+
+idml_get_styles(idml, type = "paragraph")
+#> # A tibble: 13 × 331
+#>    style_type self       name  group based_on is_default imported split_document
+#>    <chr>      <chr>      <chr> <chr> <chr>    <lgl>      <lgl>    <lgl>         
+#>  1 paragraph  Paragraph… $ID/… <NA>  <NA>     TRUE       FALSE    FALSE         
+#>  2 paragraph  Paragraph… $ID/… <NA>  Paragra… TRUE       FALSE    FALSE         
+#>  3 paragraph  Paragraph… Para… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  4 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  5 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  6 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  7 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  8 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#>  9 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#> 10 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#> 11 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#> 12 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#> 13 paragraph  Paragraph… Tabl… <NA>  Paragra… FALSE      FALSE    FALSE         
+#> # ℹ 323 more variables: emit_css <lgl>, style_unique_id <chr>,
+#> #   include_class <lgl>, extended_keyboard_shortcut <chr>,
+#> #   empty_nested_styles <lgl>, empty_line_styles <lgl>,
+#> #   empty_grep_styles <lgl>, fill_color <chr>, font_style <chr>,
+#> #   point_size <dbl>, horizontal_scale <dbl>, kerning_method <chr>,
+#> #   ligatures <lgl>, page_number_type <chr>, stroke_weight <dbl>,
+#> #   tracking <dbl>, composer <chr>, drop_cap_characters <dbl>, …
 ```
 
-You can also get fonts and other resources or metadata:
+Style properties are also available in a long format, with inherited
+values filled in if you set `values = "resolved"`:
 
 ``` r
-get_idml_fonts(idml)
+idml_get_style_properties(idml, type = "paragraph", values = "resolved")
+#> # A tibble: 4,209 × 6
+#>    style_type self                      property value property_group defined_in
+#>    <chr>      <chr>                     <chr>    <chr> <chr>          <chr>     
+#>  1 paragraph  ParagraphStyle/$ID/[No p… imported false General        Paragraph…
+#>  2 paragraph  ParagraphStyle/$ID/[No p… split_d… false General        Paragraph…
+#>  3 paragraph  ParagraphStyle/$ID/[No p… emit_css true  Export tagging Paragraph…
+#>  4 paragraph  ParagraphStyle/$ID/[No p… style_u… $ID/  General        Paragraph…
+#>  5 paragraph  ParagraphStyle/$ID/[No p… include… true  Export tagging Paragraph…
+#>  6 paragraph  ParagraphStyle/$ID/[No p… extende… 0 0 0 General        Paragraph…
+#>  7 paragraph  ParagraphStyle/$ID/[No p… empty_n… true  Drop caps and… Paragraph…
+#>  8 paragraph  ParagraphStyle/$ID/[No p… empty_l… true  Drop caps and… Paragraph…
+#>  9 paragraph  ParagraphStyle/$ID/[No p… empty_g… true  GREP style     Paragraph…
+#> 10 paragraph  ParagraphStyle/$ID/[No p… fill_co… Colo… Character col… Paragraph…
+#> # ℹ 4,199 more rows
+```
+
+Use `idml_get_xml()` to get the underlying XML for any part of the file:
+
+``` r
+idml_get_xml(idml, "Resources/Fonts.xml")
 #> {xml_document}
 #> <Fonts DOMVersion="18.5" xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
 #> [1] <FontFamily Self="di3f" Name="Minion Pro">\n  <Font Self="di3fFontnMinion ...
