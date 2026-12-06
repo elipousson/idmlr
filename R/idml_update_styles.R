@@ -212,6 +212,10 @@ new_slot <- function(node, column, peers, self, error_call) {
     }
   }
 
+  if (is.null(analog) && column == "based_on") {
+    analog <- list(kind = "property", node = xml2::read_xml("<BasedOn type=\"object\"/>"))
+  }
+
   if (is.null(analog)) {
     cli_abort(
       c(
@@ -229,10 +233,7 @@ new_slot <- function(node, column, peers, self, error_call) {
   if (analog$kind == "option") {
     option <- xml2::xml_find_first(node, paste0("./", xml2::xml_name(analog$node)))
     if (inherits(option, "xml_missing")) {
-      cli_abort(
-        "Can't add {.field {column}} to {.val {self}}: it has no {.field {xml2::xml_name(analog$node)}} element.",
-        call = error_call
-      )
+      option <- xml2::xml_add_child(node, xml2::xml_name(analog$node))
     }
     return(list(kind = "option", node = option, attr = analog$attr))
   }
