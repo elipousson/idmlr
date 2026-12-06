@@ -5,19 +5,18 @@
 #' pages point to it (`parent_story` in [idml_get_page_items()]). Use
 #' [idml_get_paragraphs()] for the text itself.
 #'
-#' A story with `n_text_frames = 0` is not placed in any text frame on a
-#' spread or parent page. That does not always mean it is unused: text in
-#' anchored (inline) frames, footnotes and endnotes is reached from another
-#' story, and the unplaced XML in the backing story is not included here (see
-#' [idml_get_xml_elements()]).
+#' A story with `n_text_frames = 0` is not placed in any text frame, including
+#' frames anchored in text. That does not always mean it is unused: footnotes
+#' and endnotes are reached from another story, and the unplaced XML in the
+#' backing story is not included here (see [idml_get_xml_elements()]).
 #'
 #' @inheritParams idml_get_xml
 #' @returns A tibble with columns `self`, `file`, `order`, `story_title`
 #'   (`NA` if the story has no title), `user_text` (`FALSE` for stories InDesign
 #'   creates itself), `is_endnote_story`, `applied_toc_style`, `n_paragraphs`
 #'   and `n_characters` (from [idml_get_paragraphs()]; paragraphs in table cells
-#'   are included), `n_text_frames` (text frames on spreads and parent pages
-#'   that show the story), and `n_pages` (document pages those frames are on).
+#'   are included), `n_text_frames` (text frames on spreads, parent pages and
+#'   anchored in text that show the story), and `n_pages` (document pages those frames are on).
 #' @examples
 #' path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 #' idml <- read_idml(path)

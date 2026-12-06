@@ -51,8 +51,8 @@ separately (see \code{\link[=idml_get_paragraphs]{idml_get_paragraphs()}}). A pa
 table or other anchored object, with no text, is not counted.
 \item Character styles: runs of text with one character style. A run is split at
 paragraph breaks.
-\item Object styles: page items on document spreads and parent pages (see
-\code{\link[=idml_get_page_items]{idml_get_page_items()}}). Objects anchored inside text are not included.
+\item Object styles: page items on document spreads and parent pages, and
+objects anchored inside text (see \code{\link[=idml_get_page_items]{idml_get_page_items()}}).
 \item Table and cell styles: tables and cells in stories.
 }
 

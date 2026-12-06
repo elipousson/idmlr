@@ -19,8 +19,8 @@ A tibble with columns \code{self}, \code{file}, \code{order}, \code{story_title}
 (\code{NA} if the story has no title), \code{user_text} (\code{FALSE} for stories InDesign
 creates itself), \code{is_endnote_story}, \code{applied_toc_style}, \code{n_paragraphs}
 and \code{n_characters} (from \code{\link[=idml_get_paragraphs]{idml_get_paragraphs()}}; paragraphs in table cells
-are included), \code{n_text_frames} (text frames on spreads and parent pages
-that show the story), and \code{n_pages} (document pages those frames are on).
+are included), \code{n_text_frames} (text frames on spreads, parent pages and
+anchored in text that show the story), and \code{n_pages} (document pages those frames are on).
 }
 \description{
 \code{\link[=idml_get_stories]{idml_get_stories()}} returns one row per story, in the order listed in
@@ -29,11 +29,10 @@ pages point to it (\code{parent_story} in \code{\link[=idml_get_page_items]{idml
 \code{\link[=idml_get_paragraphs]{idml_get_paragraphs()}} for the text itself.
 }
 \details{
-A story with \code{n_text_frames = 0} is not placed in any text frame on a
-spread or parent page. That does not always mean it is unused: text in
-anchored (inline) frames, footnotes and endnotes is reached from another
-story, and the unplaced XML in the backing story is not included here (see
-\code{\link[=idml_get_xml_elements]{idml_get_xml_elements()}}).
+A story with \code{n_text_frames = 0} is not placed in any text frame, including
+frames anchored in text. That does not always mean it is unused: footnotes
+and endnotes are reached from another story, and the unplaced XML in the
+backing story is not included here (see \code{\link[=idml_get_xml_elements]{idml_get_xml_elements()}}).
 }
 \examples{
 path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")

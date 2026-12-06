@@ -9,8 +9,8 @@
 #'   `printable`, `ignore_wrap` (text wrap is ignored for objects on the
 #'   layer), `show_guides`, `lock_guides`, `layer_color` (the colour used to
 #'   mark the layer in InDesign, e.g. `"LightBlue"`), and `n_items`, the number
-#'   of page items on the layer (document and parent pages; see
-#'   [idml_get_page_items()]).
+#'   of page items on the layer (document spreads, parent pages and anchored
+#'   objects; see [idml_get_page_items()]).
 #' @examples
 #' path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 #' idml <- read_idml(path)

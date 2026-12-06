@@ -6,15 +6,16 @@
 \usage{
 idml_get_page_items(
   idml,
-  from = c("document", "parent"),
+  from = c("document", "parent", "anchored"),
   error_call = caller_env()
 )
 }
 \arguments{
 \item{idml}{An \link{idml} object created with \code{\link[=read_idml]{read_idml()}}.}
 
-\item{from}{Where to get pages from: \code{"document"} for pages in document
-spreads, \code{"parent"} for pages in parent pages. Both by default.}
+\item{from}{Where to get items from: \code{"document"} for document spreads,
+\code{"parent"} for parent pages, and \code{"anchored"} for items anchored in text.
+All three by default.}
 
 \item{error_call}{The execution environment of a currently
 running function, e.g. \code{caller_env()}. The function will be
@@ -25,7 +26,10 @@ mentioned in error messages as the source of the error. See the
 A tibble with columns:
 \itemize{
 \item \code{self}, \code{spread}, \code{source}: The item and spread identifiers, and whether
-the item is on a \code{"document"} spread or a \code{"parent"} page.
+the item is on a \code{"document"} spread, a \code{"parent"} page, or \code{"anchored"}
+in text.
+\item \code{story}: For anchored items, the \code{self} of the story they are in
+(otherwise \code{NA}).
 \item \code{page}, \code{page_name}: The \code{self} and name (label) of the page.
 \item \code{group}: The \code{self} of the group containing the item, or \code{NA}.
 \item \code{item_type}: The element name, e.g. \code{"TextFrame"}.
@@ -45,7 +49,9 @@ can also set these, so \code{NA} doesn't mean no fill or stroke.
 \code{\link[=idml_get_page_items]{idml_get_page_items()}} returns one row per page item (text frame,
 rectangle, oval, line, polygon, or group) on document spreads, parent pages,
 or both. Items inside groups are included, with the group in the \code{group}
-column.
+column. Items anchored in text (inline or anchored frames and images, which
+InDesign stores inside the story rather than on a spread) are included with
+\code{source = "anchored"}.
 }
 \details{
 Use \code{parent_story} to join text frames to the text returned by
@@ -67,6 +73,12 @@ transformations of the item and of any groups it is in. This means that:
 An item is assigned to the page it overlaps most. Items that don't overlap
 any page (for example on the pasteboard) have \code{NA} for \code{page}. Groups are
 placed using the box that encloses all of their items.
+
+Anchored items have no position on a spread: their position depends on the
+text they are anchored in. For them \code{spread}, \code{page} and \code{page_name} are
+\code{NA}, \code{top}, \code{left}, \code{bottom} and \code{right} are \code{NA}, and \code{width} and \code{height}
+are the size of the item's path. The \code{story} column gives the story that
+contains the anchor (use it with \code{\link[=idml_get_paragraphs]{idml_get_paragraphs()}} to find the text).
 }
 
 \examples{

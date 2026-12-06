@@ -11,8 +11,8 @@
 #'   table or other anchored object, with no text, is not counted.
 #' - Character styles: runs of text with one character style. A run is split at
 #'   paragraph breaks.
-#' - Object styles: page items on document spreads and parent pages (see
-#'   [idml_get_page_items()]). Objects anchored inside text are not included.
+#' - Object styles: page items on document spreads and parent pages, and
+#'   objects anchored inside text (see [idml_get_page_items()]).
 #' - Table and cell styles: tables and cells in stories.
 #'
 #' Pages are not reported. A story can run through frames on many pages, and

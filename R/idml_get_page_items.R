@@ -9,7 +9,9 @@ page_item_elements <- c(
 #' [idml_get_page_items()] returns one row per page item (text frame,
 #' rectangle, oval, line, polygon, or group) on document spreads, parent pages,
 #' or both. Items inside groups are included, with the group in the `group`
-#' column.
+#' column. Items anchored in text (inline or anchored frames and images, which
+#' InDesign stores inside the story rather than on a spread) are included with
+#' `source = "anchored"`.
 #'
 #' Use `parent_story` to join text frames to the text returned by
 #' [idml_get_paragraphs()] (`story`), and `applied_object_style` to join to the
@@ -29,10 +31,22 @@ page_item_elements <- c(
 #' any page (for example on the pasteboard) have `NA` for `page`. Groups are
 #' placed using the box that encloses all of their items.
 #'
+#' Anchored items have no position on a spread: their position depends on the
+#' text they are anchored in. For them `spread`, `page` and `page_name` are
+#' `NA`, `top`, `left`, `bottom` and `right` are `NA`, and `width` and `height`
+#' are the size of the item's path. The `story` column gives the story that
+#' contains the anchor (use it with [idml_get_paragraphs()] to find the text).
+#'
 #' @inheritParams idml_get_pages
+#' @param from Where to get items from: `"document"` for document spreads,
+#'   `"parent"` for parent pages, and `"anchored"` for items anchored in text.
+#'   All three by default.
 #' @returns A tibble with columns:
 #'   - `self`, `spread`, `source`: The item and spread identifiers, and whether
-#'     the item is on a `"document"` spread or a `"parent"` page.
+#'     the item is on a `"document"` spread, a `"parent"` page, or `"anchored"`
+#'     in text.
+#'   - `story`: For anchored items, the `self` of the story they are in
+#'     (otherwise `NA`).
 #'   - `page`, `page_name`: The `self` and name (label) of the page.
 #'   - `group`: The `self` of the group containing the item, or `NA`.
 #'   - `item_type`: The element name, e.g. `"TextFrame"`.
@@ -53,11 +67,18 @@ page_item_elements <- c(
 #' idml_get_page_items(idml)
 #' @export
 idml_get_page_items <- function(idml,
-                                from = c("document", "parent"),
+                                from = c("document", "parent", "anchored"),
                                 error_call = caller_env()) {
   from <- arg_match(from, multiple = TRUE, error_call = error_call)
 
   items <- lapply(from, function(source) {
+    if (source == "anchored") {
+      validate_idml(idml, error_call = error_call)
+      stories <- idml@contents[["Stories"]] %||% list()
+
+      return(purrr::list_rbind(lapply(stories, story_items)))
+    }
+
     spreads <- idml_spread_nodes(idml, source, error_call = error_call)
 
     purrr::list_rbind(lapply(spreads$node, spread_items, source = source))
@@ -84,6 +105,7 @@ spread_items <- function(spread, source) {
   items <- vctrs::vec_rbind(!!!rows)
   items$spread <- rep(xml2::xml_attr(spread, "Self"), nrow(items))
   items$source <- rep(source, nrow(items))
+  items$story <- rep(NA_character_, nrow(items))
 
   pages <- spread_page_rectangles(spread)
   assigned <- assign_pages(items, pages)
@@ -99,6 +121,13 @@ spread_items <- function(spread, source) {
 walk_page_items <- function(node, parent_affine, group) {
   children <- xml2::xml_children(node)
   children <- children[xml2::xml_name(children) %in% page_item_elements]
+
+  walk_page_item_nodes(children, parent_affine, group)
+}
+
+#' Rows for page item `nodes` and the items in any groups they contain
+#' @noRd
+walk_page_item_nodes <- function(children, parent_affine, group) {
   rows <- list()
 
   for (child in children) {
@@ -156,6 +185,35 @@ page_item_row <- function(node, affine, group) {
     ),
     stringsAsFactors = FALSE
   )
+}
+
+#' One row per page item anchored in the text of a story document
+#'
+#' Items are in the coordinates of their anchor, so only their size is kept.
+#' @noRd
+story_items <- function(story_doc) {
+  is_item <- paste0("self::", page_item_elements, collapse = " or ")
+  xpath <- sprintf(".//*[%s][not(ancestor::*[%s])]", is_item, is_item)
+  stories <- xml2::xml_find_all(story_doc, ".//Story")
+
+  purrr::list_rbind(lapply(as.list(stories), function(story) {
+    nodes <- xml2::xml_find_all(story, xpath)
+    rows <- walk_page_item_nodes(as.list(nodes), diag(3), NA_character_)
+
+    if (length(rows) == 0) {
+      return(empty_page_items())
+    }
+
+    items <- vctrs::vec_rbind(!!!rows)
+    items$spread <- rep(NA_character_, nrow(items))
+    items$source <- rep("anchored", nrow(items))
+    items$story <- rep(xml2::xml_attr(story, "Self"), nrow(items))
+    items$page <- rep(NA_character_, nrow(items))
+    items$page_name <- rep(NA_character_, nrow(items))
+    items[c("top", "left", "bottom", "right")] <- NA_real_
+
+    items[names(empty_page_items())]
+  }))
 }
 
 #' Groups have no path of their own; use the box around their members
@@ -265,6 +323,7 @@ empty_page_items <- function() {
     self = character(),
     spread = character(),
     source = character(),
+    story = character(),
     page = character(),
     page_name = character(),
     group = character(),

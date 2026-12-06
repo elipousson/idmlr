@@ -117,3 +117,49 @@ test_that("spreads with no items return an empty tibble", {
   expect_equal(nrow(idml_get_page_items(idml)), 0)
   expect_named(idml_get_page_items(idml), names(idmlr:::empty_page_items()))
 })
+
+test_that("anchored items in stories are returned with source = 'anchored'", {
+  idml <- items_idml()
+  path <- function(w, h) {
+    point <- function(x, y) sprintf('<PathPointType Anchor="%s %s" LeftDirection="%s %s" RightDirection="%s %s"/>', x, y, x, y, x, y)
+    paste0(
+      "<Properties><PathGeometry><GeometryPathType PathOpen=\"false\"><PathPointArray>",
+      point(0, 0), point(0, h), point(w, h), point(w, 0),
+      "</PathPointArray></GeometryPathType></PathGeometry></Properties>"
+    )
+  }
+  idml@contents[["Stories"]] <- list(
+    Story_a.xml = xml2::read_xml(paste0(
+      '<idPkg:Story xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
+        <Story Self="sa">
+          <ParagraphStyleRange><CharacterStyleRange>
+            <Rectangle Self="ar1" ItemLayer="l1" ItemTransform="1 0 0 1 5 5">', path(40, 20), '<Image Self="ai"><Link Self="al" LinkResourceURI="file:/x.png"/></Image></Rectangle>
+            <Group Self="ag" ItemTransform="1 0 0 1 0 0">
+              <TextFrame Self="at1" ParentStory="s9">', path(10, 10), "</TextFrame>
+            </Group>
+          </CharacterStyleRange></ParagraphStyleRange>
+        </Story></idPkg:Story>"
+    ))
+  )
+
+  all <- idml_get_page_items(idml)
+  anchored <- idml_get_page_items(idml, from = "anchored")
+
+  expect_equal(unique(anchored$source), "anchored")
+  expect_equal(anchored$self, c("ar1", "ag", "at1"))
+  expect_equal(anchored$story, rep("sa", 3))
+  expect_equal(anchored$group, c(NA, NA, "ag"))
+  expect_equal(anchored$width[[1]], 40)
+  expect_equal(anchored$height[[1]], 20)
+  expect_true(all(is.na(anchored$page)))
+  expect_true(all(is.na(anchored$spread)))
+  expect_true(all(is.na(anchored$top)))
+  expect_equal(anchored$image_link[[1]], "file:/x.png")
+  expect_equal(
+    nrow(all),
+    nrow(idml_get_page_items(idml, from = c("document", "parent"))) + 3
+  )
+  expect_true(all(is.na(
+    idml_get_page_items(idml, from = "document")$story
+  )))
+})

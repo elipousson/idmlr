@@ -19,8 +19,8 @@ A tibble with columns \code{self}, \code{order}, \code{name}, \code{visible}, \c
 \code{printable}, \code{ignore_wrap} (text wrap is ignored for objects on the
 layer), \code{show_guides}, \code{lock_guides}, \code{layer_color} (the colour used to
 mark the layer in InDesign, e.g. \code{"LightBlue"}), and \code{n_items}, the number
-of page items on the layer (document and parent pages; see
-\code{\link[=idml_get_page_items]{idml_get_page_items()}}).
+of page items on the layer (document spreads, parent pages and anchored
+objects; see \code{\link[=idml_get_page_items]{idml_get_page_items()}}).
 }
 \description{
 \code{\link[=idml_get_layers]{idml_get_layers()}} returns one row per layer defined in \code{designmap.xml},
