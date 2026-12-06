@@ -30,6 +30,7 @@ export(idml_get_xml_mapping)
 export(new_idml)
 export(read_idml)
 export(validate_idml)
+export(write_idml)
 import(rlang)
 importFrom(cli,
   cli_abort,
