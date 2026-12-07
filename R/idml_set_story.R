@@ -1,0 +1,392 @@
+#' Replace the content of a story with content from an ICML file
+#'
+#' [idml_set_story()] puts the text of an ICML file (see [read_icml()]) into a
+#' story of an `idml` object, in place of what the story held. This is how to
+#' reflow a document written in Markdown into an InDesign template: pandoc or
+#' Quarto write the ICML (`pandoc -t icml`), and the text frames of the
+#' template, which hold the story, do the layout.
+#'
+#' The story keeps its `Self` and its story preferences, so the text frames
+#' that show it, and anything else that refers to it, are not changed.
+#' Paragraphs, tables, footnotes, anchored images, and hyperlinks of the new
+#' content replace the old content. Hyperlinks of the old content, and their
+#' destinations if nothing else uses them, are removed from `designmap.xml`.
+#'
+#' @section Styles:
+#' The content refers to styles by `self`, such as `"ParagraphStyle/Header1"`.
+#' Use `style_map` to change the styles the content uses to styles of the
+#' template, for example `c("ParagraphStyle/Header1" = "ParagraphStyle/Heading 1")`.
+#' Names (`"Header1"`) can be used in place of `self` if they are only used by
+#' one type of style. The mapping is applied first.
+#'
+#' Styles the content still uses that are not defined in `idml` are then handled
+#' by `styles`:
+#'
+#' - `"import"`: they are copied from the content with
+#'   [idml_import_styles()], including the styles and colors they depend on.
+#'   Styles that exist in `idml` are never changed.
+#' - `"error"`: it is an error if there are any.
+#'
+#' @section What is not handled:
+#' Images in the content are links to files (`LinkResourceURI`) as pandoc wrote
+#' them, so the files have to be found by InDesign. Only one story of the
+#' content is used. IDs of the content are renumbered if the template already
+#' uses them. The new `idml` has not been opened in InDesign.
+#'
+#' @inheritParams idml_get_xml
+#' @param story The `self` of the story to replace (see [idml_get_stories()]).
+#' @param content An `idml` object from [read_icml()], or the path to an ICML
+#'   file.
+#' @param styles What to do with styles of the content that are not defined in
+#'   `idml`: `"import"` (default) or `"error"`.
+#' @param style_map A named character vector that maps styles of the content
+#'   (the names) to styles of `idml` (the values).
+#' @returns A new `idml` object.
+#' @seealso [read_icml()], [idml_import_styles()], [idml_get_stories()]
+#' @examples
+#' idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "idmlr"))
+#'
+#' icml <- tempfile(fileext = ".icml")
+#' writeLines(
+#'   c(
+#'     '<Document DOMVersion="8.0" Self="doc">',
+#'     '  <RootParagraphStyleGroup Self="p">',
+#'     '    <ParagraphStyle Self="ParagraphStyle/Paragraph" Name="Paragraph"/>',
+#'     "  </RootParagraphStyleGroup>",
+#'     '  <Story Self="story">',
+#'     '    <ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Paragraph">',
+#'     "      <CharacterStyleRange>",
+#'     "        <Content>Hello</Content>",
+#'     "      </CharacterStyleRange>",
+#'     "    </ParagraphStyleRange>",
+#'     "  </Story>",
+#'     "</Document>"
+#'   ),
+#'   icml
+#' )
+#'
+#' story <- idml_get_stories(idml)$self[[1]]
+#' idml_get_paragraphs(idml_set_story(idml, story, icml))
+#' @export
+idml_set_story <- function(idml,
+                           story,
+                           content,
+                           styles = c("import", "error"),
+                           style_map = NULL,
+                           error_call = caller_env()) {
+  validate_idml(idml, error_call = error_call)
+  check_string(story, call = error_call)
+  styles <- arg_match(styles, error_call = error_call)
+  check_character(style_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
+  if (length(style_map) > 0 && !is_named(style_map)) {
+    cli_abort("{.arg style_map} must be a named character vector.", call = error_call)
+  }
+
+  if (is_string(content)) {
+    content <- read_icml(content, error_call = error_call)
+  }
+  validate_idml(content, error_call = error_call)
+
+  content_doc <- content@contents[["Stories"]][[1]]
+  if (is.null(content_doc)) {
+    cli_abort("{.arg content} has no story.", call = error_call)
+  }
+
+  part <- find_story_part(idml, story)
+  if (is.na(part)) {
+    cli_abort("Can't find the story {.val {story}} in {.arg idml}.", call = error_call)
+  }
+
+  new_doc <- xml2::read_xml(as.character(content_doc))
+  if (length(style_map) > 0) {
+    map <- resolve_style_map(style_map, content, idml, error_call = error_call)
+    replace_references(new_doc, map)
+  }
+
+  # Styles the content needs
+  used <- unique(unlist(lapply(names(style_ref_attrs), function(attr) {
+    xml2::xml_attr(xml2::xml_find_all(new_doc, sprintf("//*[@%s]", attr)), attr)
+  })))
+  used <- used[!is.na(used) & !grepl("$ID/", used, fixed = TRUE)]
+  defined <- idml_get_styles(idml, type = c("paragraph", "character", "table", "cell"), error_call = error_call)$self
+  missing <- setdiff(used, defined)
+
+  if (length(missing) > 0) {
+    available <- idml_get_styles(content, type = c("paragraph", "character", "table", "cell"), error_call = error_call)$self
+    unknown <- setdiff(missing, available)
+
+    if (length(unknown) > 0 || styles == "error") {
+      cli_abort(
+        c(
+          "The content uses styles that are not in {.arg idml}: {.val {missing}}.",
+          if (styles == "error") {
+            c("i" = "Use {.arg style_map} to use styles of {.arg idml}, or {.code styles = \"import\"}.")
+          } else {
+            c("x" = "{.val {unknown}} {?is/are} not defined in the content either.")
+          }
+        ),
+        call = error_call
+      )
+    }
+
+    idml <- idml_import_styles(idml, content, styles = missing, error_call = error_call)
+  }
+
+  # Clear the story
+  doc <- xml2::read_xml(as.character(idml@contents[["Stories"]][[part]]))
+  old <- xml2::xml_find_first(doc, "/*/Story")
+  removed <- xml2::xml_attr(
+    xml2::xml_find_all(old, ".//HyperlinkTextSource | .//HyperlinkTextDestination"), "Self"
+  )
+
+  designmap <- idml@contents[["designmap.xml"]]
+  if (!is.null(designmap)) {
+    designmap <- xml2::read_xml(as.character(designmap))
+    remove_hyperlinks(designmap, removed)
+  }
+
+  for (child in xml2::xml_find_all(old, "./*[not(self::StoryPreference or self::InCopyExportOption)]")) {
+    xml2::xml_remove(child)
+  }
+
+  idml@contents[["Stories"]][[part]] <- doc
+  if (!is.null(designmap)) {
+    idml@contents[["designmap.xml"]] <- designmap
+  }
+
+  # Hyperlinks of the content
+  new_story <- xml2::xml_find_first(new_doc, "/*/Story")
+  links <- xml2::read_xml("<links/>")
+  content_map <- content@contents[["designmap.xml"]]
+  if (!is.null(content_map)) {
+    for (node in xml2::xml_find_all(content_map, "/*/*[starts-with(local-name(), 'Hyperlink')]")) {
+      xml2::xml_add_child(links, node)
+    }
+  }
+
+  if (length(xml2::xml_children(links)) > 0 && is.null(designmap)) {
+    cli_abort("{.arg idml} has no {.file designmap.xml} to put hyperlinks in.", call = error_call)
+  }
+
+  ids <- new.env()
+  ids$used <- unique(unlist(lapply(flatten_parts(idml@contents), function(part) {
+    if (inherits(part, "xml_document")) xml2::xml_text(xml2::xml_find_all(part, "//@Self"))
+  })))
+
+  add_content_ids(idml, new_story, links, ids)
+
+  for (child in xml2::xml_find_all(new_story, "./*[not(self::StoryPreference or self::InCopyExportOption)]")) {
+    xml2::xml_add_child(old, child)
+  }
+
+  if (!is.null(designmap)) {
+    insert_hyperlinks(designmap, links)
+  }
+
+  validate_idml(idml, error_call = error_call)
+  idml
+}
+
+#' The name of the part in "Stories" with a story
+#' @noRd
+find_story_part <- function(idml, story) {
+  parts <- idml@contents[["Stories"]] %||% list()
+  selves <- vapply(
+    parts,
+    function(doc) xml2::xml_attr(xml2::xml_find_first(doc, "/*/Story"), "Self"),
+    character(1)
+  )
+
+  names(parts)[match(story, selves)]
+}
+
+#' Map names or selves of styles of the content to those of a document
+#' @noRd
+resolve_style_map <- function(style_map, content, idml, error_call) {
+  types <- c("paragraph", "character", "table", "cell")
+  from <- idml_get_styles(content, type = types, error_call = error_call)
+  to <- idml_get_styles(idml, type = types, error_call = error_call)
+
+  find <- function(styles, key, type = NULL) {
+    found <- styles[styles$self == key | styles$name == key, ]
+    if (!is.null(type)) {
+      found <- found[found$style_type == type, ]
+    }
+    found
+  }
+
+  map <- character()
+  for (i in seq_along(style_map)) {
+    source <- find(from, names(style_map)[[i]])
+    if (nrow(source) != 1) {
+      cli_abort(
+        if (nrow(source) == 0) {
+          "Can't find the style {.val {names(style_map)[[i]]}} in {.arg content}."
+        } else {
+          "{.val {names(style_map)[[i]]}} is the name of more than one style in {.arg content}: use its {.field self}."
+        },
+        call = error_call
+      )
+    }
+
+    target <- find(to, style_map[[i]], source$style_type)
+    if (nrow(target) != 1) {
+      cli_abort(
+        c(
+          "Can't find one {source$style_type} style {.val {style_map[[i]]}} in {.arg idml}."
+        ),
+        call = error_call
+      )
+    }
+
+    map[[source$self]] <- target$self
+  }
+
+  map
+}
+
+#' Remove the hyperlinks that use removed sources and destinations, in place
+#' @noRd
+remove_hyperlinks <- function(designmap, removed) {
+  if (length(removed) == 0) {
+    return(invisible(designmap))
+  }
+
+  link_destination <- function(link) {
+    xml2::xml_text(xml2::xml_find_first(link, "./Properties/Destination"))
+  }
+
+  dropped <- character()
+  for (link in xml2::xml_find_all(designmap, "/*/Hyperlink")) {
+    source <- xml2::xml_attr(link, "Source")
+    destination <- link_destination(link)
+
+    if (source %in% removed || destination %in% removed) {
+      dropped <- c(dropped, destination)
+      xml2::xml_remove(link)
+    }
+  }
+
+  # Destinations that no hyperlink uses any more
+  remaining <- vapply(xml2::xml_find_all(designmap, "/*/Hyperlink"), link_destination, character(1))
+  orphans <- setdiff(dropped, remaining)
+  for (node in xml2::xml_find_all(designmap, "/*/*[starts-with(local-name(), 'Hyperlink')][@Self]")) {
+    if (xml2::xml_attr(node, "Self") %in% orphans) {
+      xml2::xml_remove(node)
+    }
+  }
+
+  invisible(designmap)
+}
+
+#' Give the objects of new content ids that are not used by the document
+#'
+#' Hyperlink destinations that the document already has (the same URL) are
+#' reused, and the destinations get keys that are unique in the document.
+#' @noRd
+add_content_ids <- function(idml, story, links, ids) {
+  designmap <- idml@contents[["designmap.xml"]]
+  keys <- character()
+
+  if (!is.null(designmap)) {
+    existing <- xml2::xml_find_all(designmap, "/*/*[@DestinationUniqueKey and @Self]")
+    keys <- stats::setNames(
+      xml2::xml_attr(existing, "DestinationUniqueKey"),
+      xml2::xml_attr(existing, "Self")
+    )
+
+    for (node in xml2::xml_find_all(links, "/*/HyperlinkURLDestination")) {
+      if (xml2::xml_attr(node, "Self") %in% names(keys)) {
+        xml2::xml_remove(node)
+      }
+    }
+  }
+
+  renamed <- character()
+  nodes <- c(
+    as.list(xml2::xml_find_all(story, ".//*[@Self]")),
+    as.list(xml2::xml_find_all(links, "/*/*[@Self]"))
+  )
+
+  for (node in nodes) {
+    id <- xml2::xml_attr(node, "Self")
+    if (id %in% ids$used) {
+      prefix <- if (xml2::xml_name(node) == "HyperlinkTextDestination") "HyperlinkTextDestination/" else ""
+      new_id <- paste0(prefix, unused_id(ids$used))
+      xml2::xml_set_attr(node, "Self", new_id)
+      renamed[[id]] <- new_id
+      id <- new_id
+    }
+    ids$used <- c(ids$used, id)
+  }
+
+  for (link in xml2::xml_find_all(links, "/*/Hyperlink")) {
+    source <- xml2::xml_attr(link, "Source")
+    if (source %in% names(renamed)) {
+      xml2::xml_set_attr(link, "Source", renamed[[source]])
+    }
+
+    destination <- xml2::xml_find_first(link, "./Properties/Destination")
+    if (!inherits(destination, "xml_missing") && xml2::xml_text(destination) %in% names(renamed)) {
+      xml2::xml_text(destination) <- renamed[[xml2::xml_text(destination)]]
+    }
+  }
+
+  # Keys of destinations
+  next_key <- max(c(0, suppressWarnings(as.numeric(unlist(lapply(
+    flatten_parts(idml@contents),
+    function(part) {
+      if (inherits(part, "xml_document")) {
+        xml2::xml_text(xml2::xml_find_all(part, "//@DestinationUniqueKey"))
+      }
+    }
+  ))))), na.rm = TRUE)
+
+  destinations <- c(
+    as.list(xml2::xml_find_all(story, ".//HyperlinkTextDestination")),
+    as.list(xml2::xml_find_all(links, "/*/*[self::HyperlinkURLDestination or self::HyperlinkPageDestination]"))
+  )
+
+  for (node in destinations) {
+    next_key <- next_key + 1
+    key <- as.character(next_key)
+    xml2::xml_set_attr(node, "DestinationUniqueKey", key)
+    keys[[xml2::xml_attr(node, "Self")]] <- key
+  }
+
+  for (link in xml2::xml_find_all(links, "/*/Hyperlink")) {
+    destination <- xml2::xml_text(xml2::xml_find_first(link, "./Properties/Destination"))
+    if (destination %in% names(keys)) {
+      xml2::xml_set_attr(link, "DestinationUniqueKey", keys[[destination]])
+    }
+  }
+
+  invisible()
+}
+
+#' Add the hyperlink objects after the stories of the designmap, in place
+#' @noRd
+insert_hyperlinks <- function(designmap, links) {
+  nodes <- xml2::xml_children(links)
+  if (length(nodes) == 0) {
+    return(invisible(designmap))
+  }
+
+  anchors <- xml2::xml_find_all(
+    designmap,
+    "/*/*[local-name() = 'Story' or starts-with(local-name(), 'Hyperlink')]"
+  )
+
+  if (length(anchors) > 0) {
+    anchor <- anchors[[length(anchors)]]
+    for (node in nodes) {
+      anchor <- xml2::xml_add_sibling(anchor, node, .where = "after")
+    }
+  } else {
+    for (node in nodes) {
+      xml2::xml_add_child(designmap, node)
+    }
+  }
+
+  invisible(designmap)
+}

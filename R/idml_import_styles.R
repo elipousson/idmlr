@@ -196,7 +196,8 @@ import_closure <- function(selected, source_nodes, source_self, source_type, can
       function(node) identical(xml2::xml_name(node), "Color") && identical(xml2::xml_attr(node, "Model"), "Spot"),
       logical(1)
     )
-    inks <- paste0("Ink/", xml2::xml_attr(graphic_nodes[match(wanted, graphic_self)][spot], "Name"))
+    spot_nodes <- graphic_nodes[match(wanted, graphic_self)][spot]
+    inks <- paste0("Ink/", vapply(spot_nodes, xml2::xml_attr, character(1), attr = "Name"))
     wanted <- c(wanted, intersect(inks, graphic_self))
 
     new_resources <- setdiff(wanted, c(resources, target_graphic_self))
