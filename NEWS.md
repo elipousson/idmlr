@@ -1,0 +1,54 @@
+# idmlr 0.1.0
+
+## Reading
+
+* `read_idml()` keeps the order of the archive entries and the files that are
+  not XML, and checks `META-INF/container.xml`. `.indd` files and single-file
+  IDML give clear errors, and URLs are downloaded (`idmlr.timeout` option).
+* `idml` is an S7 class with the properties `file`, `path`, `contents`, and
+  `entries`.
+* Getters that return tibbles: `idml_get_paragraphs()` (text by character, run,
+  or paragraph), `idml_get_styles()`, `idml_get_style_properties()` (explicit or
+  resolved values), `idml_get_style_dependencies()`, `idml_count_style_usage()`,
+  and `idml_get_toc_styles()`.
+* Resource getters: `idml_get_colors()`, `idml_get_inks()`,
+  `idml_get_stroke_styles()`, `idml_get_fonts()`, and `idml_get_composite_fonts()`.
+* Layout getters: `idml_get_spreads()`, `idml_get_parent_pages()`,
+  `idml_get_pages()`, `idml_get_page_items()` (including anchored objects),
+  `idml_get_stories()`, `idml_get_layers()`, `idml_get_links()`,
+  `idml_get_sections()`, and `idml_get_text_variables()`.
+* Document data: `idml_get_preferences()`, `idml_get_metadata()`,
+  `idml_get_tags()`, `idml_get_xml_mapping()`, `idml_get_xml_elements()`, and
+  `idml_get_xml()` for the raw XML of any part.
+
+## Writing
+
+* `write_idml()` writes an `idml` object to a file, with `mimetype` first and
+  stored, and the parts that are not XML copied from the source.
+* Style writers return a new object and update every reference to the styles
+  they change: `idml_update_styles()`, `idml_add_styles()`,
+  `idml_rename_styles()`, `idml_move_styles()`, `idml_rename_style_groups()`,
+  and `idml_delete_styles()` (with `replace_with`).
+* `idml_import_styles()` copies styles from another file with the styles,
+  colors, tints, gradients, inks, and stroke styles they depend on, with
+  `on_conflict = "skip"`, `"rename"`, or `"overwrite"`.
+
+## Documents from pandoc and Quarto
+
+* `read_icml()` reads an ICML file (`pandoc -t icml`) as an `idml` object in
+  IDML form.
+* `idml_add_text_frame()` adds a text frame to a document page, with a new
+  story if you don't give one.
+* `idml_set_story()` puts the content of an ICML file into a story of a
+  template, with `style_map` to use the template's styles, import of styles the
+  template lacks, and hyperlinks.
+
+## Known limits
+
+* Style edits, style imports, and new text frames were checked by opening the
+  files in InDesign. Pandoc's local overrides (list restarts, superscript
+  footnote markers) are kept as overrides.
+* Only styles and story content can be changed. Pages and page items are
+  read-only apart from adding text frames.
+* `idml_import_styles()` does not copy parent pages, fonts, composite fonts, or
+  XML tags and mappings.
