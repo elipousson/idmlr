@@ -164,3 +164,72 @@ test_that("idml_set_story() gives colliding ids and hyperlink keys new values", 
   ids <- xml2::xml_text(xml2::xml_find_all(result@contents$Stories[[1]], "//@Self"))
   expect_equal(anyDuplicated(ids), 0)
 })
+
+test_that("idml_set_story() keeps or clears local formatting", {
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  file <- icml_file()
+  text <- sub(
+    '<CharacterStyleRange AppliedCharacterStyle="\\$ID/NormalCharacterStyle">\n        <Content>Title',
+    '<CharacterStyleRange AppliedCharacterStyle="$ID/NormalCharacterStyle" Position="Superscript" FontStyle="Bold">\n        <Properties><AppliedFont type="string">Arial</AppliedFont></Properties>\n        <Content>Title',
+    paste(readLines(file), collapse = "\n")
+  )
+  text <- sub('AppliedParagraphStyle="ParagraphStyle/Header1"', 'AppliedParagraphStyle="ParagraphStyle/Header1" NumberingContinue="false"', text, fixed = TRUE)
+  writeLines(text, file)
+
+  local_attrs <- function(idml) {
+    doc <- idml@contents$Stories[[idml_story_part(idml, story)]]
+    nodes <- xml2::xml_find_all(doc, "//ParagraphStyleRange | //CharacterStyleRange")
+    attrs <- unlist(lapply(nodes, function(n) names(xml2::xml_attrs(n))))
+    setdiff(attrs, c("AppliedParagraphStyle", "AppliedCharacterStyle"))
+  }
+  idml_story_part <- function(idml, story) find_story_part(idml, story)
+
+  kept <- idml_set_story(idml, story, file)
+  expect_setequal(local_attrs(kept), c("Position", "FontStyle", "NumberingContinue"))
+  expect_length(xml2::xml_find_all(kept@contents$Stories[[1]], "//CharacterStyleRange/Properties"), 1)
+
+  cleared <- idml_set_story(idml, story, file, overrides = "clear")
+  expect_length(local_attrs(cleared), 0)
+  expect_length(xml2::xml_find_all(cleared@contents$Stories[[1]], "//CharacterStyleRange/Properties"), 0)
+  expect_equal(
+    idml_get_paragraphs(cleared, unit = "paragraph")$text,
+    c("Title", "See the site", "Last")
+  )
+})
+
+test_that("idml_set_story() maps local formatting to styles", {
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  file <- icml_file()
+  text <- sub(
+    '<CharacterStyleRange AppliedCharacterStyle="\\$ID/NormalCharacterStyle">\n        <Content>Title',
+    '<CharacterStyleRange AppliedCharacterStyle="$ID/NormalCharacterStyle" Position="Superscript">\n        <Content>Title',
+    paste(readLines(file), collapse = "\n")
+  )
+  writeLines(text, file)
+
+  result <- idml_set_story(
+    idml, story, file,
+    overrides = "clear",
+    override_map = c("Position=Superscript" = "CharacterStyle/Superscript")
+  )
+
+  runs <- idml_get_paragraphs(result, unit = "character")
+  expect_equal(runs$character_style[runs$text == "Title"], "CharacterStyle/Superscript")
+  # The template's style is used, so nothing is imported for it
+  expect_equal(sum(idml_get_styles(result, type = "character")$self == "CharacterStyle/Superscript"), 1)
+
+  expect_error(
+    idml_set_story(idml, story, file, override_map = c("Position=Superscript" = "Nope")),
+    "must start with"
+  )
+  expect_error(
+    idml_set_story(idml, story, file, override_map = c(Position = "CharacterStyle/Superscript")),
+    "override_map"
+  )
+  expect_error(
+    idml_set_story(idml, story, file, override_map = c("Position=Superscript" = "CharacterStyle/Missing")),
+    "not defined in the content either"
+  )
+})

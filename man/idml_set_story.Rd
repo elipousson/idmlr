@@ -10,6 +10,8 @@ idml_set_story(
   content,
   styles = c("import", "error"),
   style_map = NULL,
+  overrides = c("keep", "clear"),
+  override_map = NULL,
   error_call = caller_env()
 )
 }
@@ -26,6 +28,12 @@ file.}
 
 \item{style_map}{A named character vector that maps styles of the content
 (the names) to styles of \code{idml} (the values).}
+
+\item{overrides}{What to do with local formatting of the content: \code{"keep"}
+(default) or \code{"clear"}.}
+
+\item{override_map}{A named character vector that maps an attribute and its
+value (\code{"Position=Superscript"}) to a paragraph or character style.}
 
 \item{error_call}{The execution environment of a currently
 running function, e.g. \code{caller_env()}. The function will be
@@ -65,6 +73,28 @@ by \code{styles}:
 Styles that exist in \code{idml} are never changed.
 \item \code{"error"}: it is an error if there are any.
 }
+}
+
+\section{Local formatting (overrides)}{
+
+ICML from pandoc has formatting applied directly to text on top of the
+styles, which InDesign shows as overrides: for example \code{NumberingContinue}
+(so a list restarts) on the first paragraph of a list, and \code{Position = "Superscript"} on a footnote marker. \code{overrides} decides what happens to it:
+\itemize{
+\item \code{"keep"} (default) keeps all of it.
+\item \code{"clear"} removes everything on paragraph and character ranges except the
+applied styles. Lists no longer restart, so a second numbered list continues
+the numbering of the first; use \code{override_map} first for what should become
+a style.
+}
+
+\code{override_map} turns a local formatting attribute into a style, before
+\code{overrides} is applied. It is a named character vector with names like
+\code{"Position=Superscript"} (an attribute and its value) and values that are
+styles, for example \code{c("Position=Superscript" = "CharacterStyle/Superscript")}.
+Ranges with the attribute get the style and lose the attribute. Character
+styles are only applied to ranges that have no character style yet. Styles
+that are not in \code{idml} are imported like other styles (see above).
 }
 
 \section{What is not handled}{

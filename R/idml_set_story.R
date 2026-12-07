@@ -27,6 +27,26 @@
 #'   Styles that exist in `idml` are never changed.
 #' - `"error"`: it is an error if there are any.
 #'
+#' @section Local formatting (overrides):
+#' ICML from pandoc has formatting applied directly to text on top of the
+#' styles, which InDesign shows as overrides: for example `NumberingContinue`
+#' (so a list restarts) on the first paragraph of a list, and `Position =
+#' "Superscript"` on a footnote marker. `overrides` decides what happens to it:
+#'
+#' - `"keep"` (default) keeps all of it.
+#' - `"clear"` removes everything on paragraph and character ranges except the
+#'   applied styles. Lists no longer restart, so a second numbered list continues
+#'   the numbering of the first; use `override_map` first for what should become
+#'   a style.
+#'
+#' `override_map` turns a local formatting attribute into a style, before
+#' `overrides` is applied. It is a named character vector with names like
+#' `"Position=Superscript"` (an attribute and its value) and values that are
+#' styles, for example `c("Position=Superscript" = "CharacterStyle/Superscript")`.
+#' Ranges with the attribute get the style and lose the attribute. Character
+#' styles are only applied to ranges that have no character style yet. Styles
+#' that are not in `idml` are imported like other styles (see above).
+#'
 #' @section What is not handled:
 #' Images in the content are links to files (`LinkResourceURI`) as pandoc wrote
 #' them, so the files have to be found by InDesign. Only one story of the
@@ -39,6 +59,10 @@
 #'   file.
 #' @param styles What to do with styles of the content that are not defined in
 #'   `idml`: `"import"` (default) or `"error"`.
+#' @param overrides What to do with local formatting of the content: `"keep"`
+#'   (default) or `"clear"`.
+#' @param override_map A named character vector that maps an attribute and its
+#'   value (`"Position=Superscript"`) to a paragraph or character style.
 #' @param style_map A named character vector that maps styles of the content
 #'   (the names) to styles of `idml` (the values).
 #' @returns A new `idml` object.
@@ -73,10 +97,20 @@ idml_set_story <- function(idml,
                            content,
                            styles = c("import", "error"),
                            style_map = NULL,
+                           overrides = c("keep", "clear"),
+                           override_map = NULL,
                            error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
   check_string(story, call = error_call)
   styles <- arg_match(styles, error_call = error_call)
+  overrides <- arg_match(overrides, error_call = error_call)
+  check_character(override_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
+  if (length(override_map) > 0 && (!is_named(override_map) || !all(grepl("^[A-Za-z]+=.+$", names(override_map))))) {
+    cli_abort(
+      "{.arg override_map} must be a named character vector with names like {.val Position=Superscript}.",
+      call = error_call
+    )
+  }
   check_character(style_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
   if (length(style_map) > 0 && !is_named(style_map)) {
     cli_abort("{.arg style_map} must be a named character vector.", call = error_call)
@@ -101,6 +135,11 @@ idml_set_story <- function(idml,
   if (length(style_map) > 0) {
     map <- resolve_style_map(style_map, content, idml, error_call = error_call)
     replace_references(new_doc, map)
+  }
+
+  map_overrides(new_doc, override_map, error_call)
+  if (overrides == "clear") {
+    clear_overrides(new_doc)
   }
 
   # Styles the content needs
@@ -389,4 +428,59 @@ insert_hyperlinks <- function(designmap, links) {
   }
 
   invisible(designmap)
+}
+
+#' Replace local formatting attributes of ranges by styles, in place
+#' @noRd
+map_overrides <- function(doc, override_map, error_call) {
+  for (i in seq_along(override_map)) {
+    key <- strsplit(names(override_map)[[i]], "=", fixed = TRUE)[[1]]
+    attr <- key[[1]]
+    value <- paste(key[-1], collapse = "=")
+    style <- override_map[[i]]
+
+    if (startsWith(style, "CharacterStyle/")) {
+      element <- "CharacterStyleRange"
+      applied <- "AppliedCharacterStyle"
+      default <- "CharacterStyle/$ID/[No character style]"
+    } else if (startsWith(style, "ParagraphStyle/")) {
+      element <- "ParagraphStyleRange"
+      applied <- "AppliedParagraphStyle"
+      default <- "ParagraphStyle/$ID/NormalParagraphStyle"
+    } else {
+      cli_abort(
+        "The style of {.arg override_map} must start with {.val CharacterStyle/} or {.val ParagraphStyle/}, not {.val {style}}.",
+        call = error_call
+      )
+    }
+
+    nodes <- xml2::xml_find_all(
+      doc,
+      sprintf("//%s[@%s = %s]", element, attr, xpath_literal(value))
+    )
+    for (node in nodes) {
+      current <- xml2::xml_attr(node, applied)
+      if (is.na(current) || current %in% c(default, "ParagraphStyle/$ID/[No paragraph style]")) {
+        xml2::xml_set_attr(node, applied, style)
+        xml2::xml_set_attr(node, attr, NULL)
+      }
+    }
+  }
+
+  invisible(doc)
+}
+
+#' Remove local formatting from paragraph and character ranges, in place
+#' @noRd
+clear_overrides <- function(doc) {
+  keep <- c("AppliedParagraphStyle", "AppliedCharacterStyle")
+
+  for (node in xml2::xml_find_all(doc, "//ParagraphStyleRange | //CharacterStyleRange")) {
+    for (attr in setdiff(names(xml2::xml_attrs(node)), keep)) {
+      xml2::xml_set_attr(node, attr, NULL)
+    }
+    xml2::xml_remove(xml2::xml_find_all(node, "./Properties"))
+  }
+
+  invisible(doc)
 }
