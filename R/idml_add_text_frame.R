@@ -242,8 +242,13 @@ add_empty_story <- function(idml, ids, error_call) {
   entries <- xml2::xml_find_all(designmap, "/*/*[local-name() = 'Story']")
   if (length(entries) > 0) {
     last <- entries[[length(entries)]]
-    entry <- xml2::xml_add_sibling(last, last, .where = "after")
-    xml2::xml_set_attr(entry, "src", paste0("Stories/", file))
+    # Not a copy of `last`: that repeats the namespace declaration, and InDesign
+    # then does not find the story
+    prefix <- sub(":.*$", "", xml2::xml_name(last, ns = xml2::xml_ns(designmap)))
+    xml2::xml_add_sibling(
+      last, paste0(prefix, ":Story"),
+      src = paste0("Stories/", file), .where = "after"
+    )
   } else {
     cli_abort("{.file designmap.xml} has no story entries to copy.", call = error_call)
   }

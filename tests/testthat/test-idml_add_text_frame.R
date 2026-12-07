@@ -30,6 +30,17 @@ test_that("idml_add_text_frame() adds a frame inside the margins and a new story
   src <- xml2::xml_attr(xml2::xml_find_all(designmap, "/*/*[local-name() = 'Story']"), "src")
   expect_true(paste0("Stories/", new$file) %in% src)
 
+  # The entry is written like InDesign's: no repeated namespace declaration
+  # (InDesign did not find the story when it was there)
+  file <- withr::local_tempfile(fileext = ".idml")
+  write_idml(result, file)
+  dir <- withr::local_tempdir()
+  utils::unzip(file, "designmap.xml", exdir = dir)
+  lines <- paste(readLines(file.path(dir, "designmap.xml"), warn = FALSE), collapse = "")
+  entries <- regmatches(lines, gregexpr("<idPkg:Story [^>]*>", lines))[[1]]
+  expect_length(entries, nrow(stories))
+  expect_false(any(grepl("xmlns", entries)))
+
   # Ids stay unique, and the original is unchanged
   ids <- unlist(lapply(flatten_parts(result@contents), function(part) {
     if (inherits(part, "xml_document")) xml2::xml_text(xml2::xml_find_all(part, "//@Self"))
