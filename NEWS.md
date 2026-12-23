@@ -59,6 +59,8 @@
 * A pandoc writer (`icml-styles.lua`) writes ICML with fewer styles (no
   `BulList > first`), cell styles for header and footer rows, merged cells, and the
   `custom-style` of cells. It can also use the names in the YAML file.
+* The pandoc writer keeps the alt text of images and supports widths in percent, and
+  `idml_set_story()` makes images fit the text frames (`fit_images`).
 * `pandoc_names` chooses between the simpler style names and those of pandoc's ICML
   writer in `idml_add_pandoc_styles()`, `idml_set_story()`, and
   `idml_check_content()`. See `?idml_set_story`.

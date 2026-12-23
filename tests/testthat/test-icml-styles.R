@@ -275,3 +275,88 @@ test_that("all styles that the writer uses are defined", {
   result <- suppressMessages(idml_set_story(idml, story, icml))
   expect_true(all(c("Budget", "Total", "TableFooter") %in% idml_get_styles(result, type = c("table", "cell"))$name))
 })
+
+png_file <- function(env = parent.frame()) {
+  # 1 x 1 pixel
+  png <- "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082"
+  file <- withr::local_tempfile(fileext = ".png", .local_envir = env)
+  writeBin(as.raw(strtoi(substring(png, seq(1, nchar(png), 2), seq(2, nchar(png), 2)), 16L)), file)
+  normalizePath(file, winslash = "/")
+}
+image_frames <- function(lines, ...) {
+  story <- read_icml(styled_icml(lines, ...)$file)@contents$Stories[[1]]
+  xml2::xml_find_all(story, "//Rectangle")
+}
+alt_text <- function(frames) {
+  xml2::xml_attr(xml2::xml_find_first(frames, "./ObjectExportOption"), "CustomAltText")
+}
+
+test_that("the writer keeps the alt text of images", {
+  skip_if_no_pandoc()
+  png <- png_file()
+  frames <- image_frames(c(
+    sprintf("![Caption](%s)", png), "",
+    sprintf("![Caption](%s){alt='A & \"b\"'}", png), "",
+    sprintf("Text ![inline](%s) and ![](%s).[^1]", png, png), "",
+    sprintf("[^1]: See ![note](%s)", png), "",
+    sprintf("| ![cell](%s) |", png), "|---|", "| a |"
+  ))
+  expect_equal(alt_text(frames), c(NA, "A & \"b\"", "inline", NA, "note", "cell"))
+  expect_equal(
+    xml2::xml_attr(xml2::xml_find_first(frames[[2]], "./ObjectExportOption"), "AltTextSourceType"),
+    "SourceCustom"
+  )
+})
+
+test_that("figures keep their paragraph styles", {
+  skip_if_no_pandoc()
+  png <- png_file()
+  icml <- styled_icml(c(sprintf("![Caption](%s){alt='x' width=50%%}", png), "", "Text."))$file
+  story <- read_icml(icml)@contents$Stories[[1]]
+  expect_equal(
+    xml2::xml_attr(xml2::xml_find_all(story, "//ParagraphStyleRange"), "AppliedParagraphStyle"),
+    paste0("ParagraphStyle/", c("Figure", "Caption", "Paragraph"))
+  )
+  expect_false(any(grepl("idmlr-image", readLines(icml))))
+})
+
+test_that("a width in percent is kept for the text frame, or uses idml-text-width", {
+  skip_if_no_pandoc()
+  image <- sprintf("![](%s){width=50%%}", png_file())
+  label <- xml2::xml_find_first(image_frames(image), ".//KeyValuePair")
+  expect_equal(xml2::xml_attr(label, "Value"), "50%")
+
+  sized <- image_frames(c("---", "idml-text-width: 6.5in", "---", "", image))
+  expect_length(xml2::xml_find_all(sized, ".//KeyValuePair"), 0)
+  width <- path_size(sized[[1]])[["width"]] * item_transform(sized[[1]])[[1]]
+  expect_equal(width, 234, tolerance = 1e-4)
+
+  bad <- styled_icml(c("---", "idml-text-width: wide", "---", "", "x"))
+  expect_true(bad$status != 0)
+  expect_match(bad$log, "idml-text-width must be a size", fixed = TRUE)
+})
+
+test_that("a figure with several images can be used", {
+  skip_if_no_pandoc()
+  html <- sprintf(
+    "<figure><img src='%s'><img src='%s'><figcaption>Two</figcaption></figure>",
+    png_file(), png_file()
+  )
+  doc <- bundled_idml()
+  story <- idml_get_stories(doc)$self[[1]]
+  used <- function(icml) {
+    result <- suppressMessages(idml_set_story(doc, story, icml))
+    ranges <- xml2::xml_find_all(result@contents$Stories[[find_story_part(result, story)]], "//ParagraphStyleRange")
+    unique(xml2::xml_attr(ranges, "AppliedParagraphStyle"))
+  }
+
+  expect_equal(
+    used(styled_icml(html, from = "html")$file),
+    paste0("ParagraphStyle/", c("Figure", "Caption"))
+  )
+
+  file <- withr::local_tempfile(lines = html, fileext = ".html")
+  icml <- withr::local_tempfile(fileext = ".icml")
+  system2("pandoc", shQuote(c("-s", "-f", "html", "-t", "icml", file, "-o", icml)), stderr = FALSE)
+  expect_equal(used(icml), "ParagraphStyle/$ID/NormalParagraphStyle")
+})

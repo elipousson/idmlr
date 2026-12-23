@@ -37,6 +37,8 @@ file:
 character style become \verb{CharacterStyle/$ID/[No character style]},
 \item style references without the type prefix (e.g. \code{"Header1"}) get it
 (\code{"ParagraphStyle/Header1"}),
+\item paragraphs with an empty style name, which pandoc writes for a figure with
+several images, get \verb{[Basic Paragraph]},
 \item the \code{BasedOn} of a built-in style is a string, as in IDML.
 }
 

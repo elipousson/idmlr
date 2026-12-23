@@ -14,7 +14,10 @@
 --    "TableHeader". Cells have the cell style "TableHeader", "Cell", or
 --    "TableFooter", or their custom-style. Merged cells, all header rows, and
 --    footer rows are kept.
--- 3. Names of the template, from the metadata of the document or a metadata file
+-- 3. Images. The alt text is kept, and a width in percent is part of the width of
+--    the text: "idml-text-width" in the metadata, such as "6.5in", or the text
+--    frame when idml_set_story() in the R package idmlr adds the content.
+-- 4. Names of the template, from the metadata of the document or a metadata file
 --    that is shared by all documents for one template:
 --
 --      idml-styles:
@@ -27,7 +30,7 @@
 --    Pandoc reads the names as Markdown, so put a name with characters that mean
 --    something in Markdown in backticks: "`Note -- small`".
 --
--- With "idml-pandoc-names: standard" in the metadata, 1 and 2 are left out.
+-- With "idml-pandoc-names: standard" in the metadata, 1 to 3 are left out.
 
 local elements = {
   paragraph = 'ParagraphStyle',
@@ -412,6 +415,133 @@ local function fix_tables(icml, tables)
   return table.concat(out)
 end
 
+local points = { pt = 1, pc = 12, ['in'] = 72, cm = 72 / 2.54, mm = 72 / 25.4 }
+
+--- The width of the text in points, from the metadata, or nil
+local function read_text_width(meta)
+  local value = meta['idml-text-width']
+  if value == nil then
+    return nil
+  end
+  value = pandoc.utils.stringify(value)
+  local number, unit = value:match('^%s*([%d.]+)%s*(%a*)%s*$')
+  local width = tonumber(number or '')
+  local size = points[unit == '' and 'pt' or unit]
+  if not width or width <= 0 or not size then
+    error('idml-text-width must be a size such as "6.5in", "16cm", or "468pt", not "' ..
+      value .. '".', 0)
+  end
+  return width * size
+end
+
+--- Put a comment before each image, to find it in the ICML
+-- pandoc only makes a figure of an image that is alone in it, so for those the
+-- comment is a block.
+local function mark_images(doc, text_width)
+  local images = {}
+
+  local function mark(image, caption)
+    local alt = image.attributes.alt or pandoc.utils.stringify(image.caption)
+    if caption and alt == pandoc.utils.stringify(caption) then
+      alt = ''
+    end
+    local percent = tonumber((image.attributes.width or ''):match('^%s*([%d.]+)%%%s*$') or '')
+    if percent and percent <= 0 then
+      percent = nil
+    end
+    if percent and text_width then
+      image.attributes.width = string.format('%.4fpt', text_width * percent / 100)
+      percent = nil
+    end
+    table.insert(images, { alt = alt, percent = percent })
+    return '<!--idmlr-image-' .. #images .. '-->', image
+  end
+
+  local inline = {
+    traverse = 'topdown',
+    Image = function(image)
+      local comment, new = mark(image)
+      return { pandoc.RawInline('icml', comment), new }, false
+    end,
+  }
+
+  doc = doc:walk({
+    traverse = 'topdown',
+    Figure = function(figure)
+      local block = figure.content[1]
+      local is_single = #figure.content == 1 and (block.t == 'Plain' or block.t == 'Para') and
+        #block.content == 1 and block.content[1].t == 'Image'
+      if not is_single then
+        return nil
+      end
+      local comment, image = mark(block.content[1], figure.caption.long)
+      block.content = { image }
+      figure.content = { block }
+      figure.caption.long = figure.caption.long:walk(inline)
+      return { pandoc.RawBlock('icml', comment), figure }, false
+    end,
+    Image = inline.Image,
+  })
+  return doc, images
+end
+
+--- Add the alt text and the width in percent to the frames of the images
+local function fix_images(icml, images)
+  local out, position = {}, 1
+  while true do
+    local first, last, id = icml:find('[ \t]*<!%-%-idmlr%-image%-(%d+)%-%->[ \t]*\n?', position)
+    if not first then
+      break
+    end
+    table.insert(out, (icml:sub(position, first - 1)))
+    position = last + 1
+
+    -- The paragraph break after a comment that is a block
+    local _, br = icml:find('^%s*<Br />[ \t]*\n?', position)
+    position = br and br + 1 or position
+
+    local image = images[tonumber(id)]
+    local following = icml:find('<!--idmlr-image-', position, true) or #icml + 1
+    local frame = icml:find('<Rectangle%s', position)
+    local close = frame and icml:find('</Properties>', frame, true)
+    if image and close and close < following then
+      table.insert(out, (icml:sub(position, close - 1)))
+      if image.percent then
+        table.insert(out, '<Label><KeyValuePair Key="idmlr-width" Value="' .. image.percent .. '%" /></Label>')
+      end
+      table.insert(out, '</Properties>')
+      if image.alt ~= '' then
+        table.insert(out, '\n<ObjectExportOption AltTextSourceType="SourceCustom" CustomAltText="' ..
+          escape(image.alt) .. '"><Properties><AltMetadataProperty NamespacePrefix="$ID/" ' ..
+          'PropertyPath="$ID/" /></Properties></ObjectExportOption>')
+      end
+      position = close + #'</Properties>'
+    end
+  end
+  table.insert(out, icml:sub(position))
+  return table.concat(out)
+end
+
+--- Name the paragraph styles of a figure with several images
+-- pandoc leaves the names empty for figures that are not one image.
+local function name_figure_styles(icml)
+  icml = icml:gsub('%s*<ParagraphStyle Self="ParagraphStyle/" Name="".-</ParagraphStyle>', '')
+  local out, position = {}, 1
+  while true do
+    local first, last = icml:find('AppliedParagraphStyle=""', position, true)
+    if not first then
+      break
+    end
+    local close = icml:find('</ParagraphStyleRange>', last, true) or #icml
+    local frame = icml:find('<Rectangle%s', last)
+    local name = frame and frame < close and 'Figure' or 'Caption'
+    table.insert(out, icml:sub(position, first - 1) .. 'AppliedParagraphStyle="ParagraphStyle/' .. name .. '"')
+    position = last + 1
+  end
+  table.insert(out, icml:sub(position))
+  return table.concat(out)
+end
+
 --- Define the styles that are used, for a document with definitions
 local function define_styles(icml)
   local function is_defined(element, name)
@@ -475,13 +605,15 @@ function Writer(doc, opts)
   local names = read_style_names(doc.meta)
   local simple = use_simple_names(doc.meta)
 
-  local tables
+  local tables, images
   if simple then
+    doc, images = mark_images(doc, read_text_width(doc.meta))
     doc, tables = mark_tables(doc)
   end
   local icml = pandoc.write(doc, 'icml', opts)
   if simple then
-    icml = define_styles(simplify_styles(fix_tables(icml, tables)))
+    icml = fix_tables(fix_images(icml, images), tables)
+    icml = define_styles(simplify_styles(name_figure_styles(icml)))
   end
 
   for element, map in pairs(names) do

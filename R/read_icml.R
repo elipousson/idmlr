@@ -17,6 +17,8 @@
 #'   character style become `CharacterStyle/$ID/[No character style]`,
 #' - style references without the type prefix (e.g. `"Header1"`) get it
 #'   (`"ParagraphStyle/Header1"`),
+#' - paragraphs with an empty style name, which pandoc writes for a figure with
+#'   several images, get `[Basic Paragraph]`,
 #' - the `BasedOn` of a built-in style is a string, as in IDML.
 #'
 #' Hyperlinks (`Hyperlink` and the URL destinations) are kept in
@@ -154,6 +156,11 @@ normalize_icml_story <- function(doc) {
         normalize_style_ref(xml2::xml_attr(node, attr), style_ref_attrs[[attr]])
       )
     }
+  }
+
+  # pandoc leaves the name empty in figures with several images
+  for (node in xml2::xml_find_all(doc, "//ParagraphStyleRange[@AppliedParagraphStyle = '']")) {
+    xml2::xml_set_attr(node, "AppliedParagraphStyle", "ParagraphStyle/$ID/NormalParagraphStyle")
   }
 
   # pandoc puts the paragraph break between paragraph ranges, but IDML has it

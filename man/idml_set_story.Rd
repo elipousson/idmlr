@@ -13,6 +13,7 @@ idml_set_story(
   overrides = c("keep", "clear"),
   override_map = NULL,
   image_dir = NULL,
+  fit_images = TRUE,
   pandoc_names = c("standard", "simple"),
   error_call = caller_env()
 )
@@ -42,6 +43,9 @@ value (\code{"Position=Superscript"}) to a paragraph or character style.}
 \item{image_dir}{The folder that links to images in \code{content} are relative to.
 Defaults to the folder of the ICML file. Set it to the folder of the Markdown
 file if that is a different one.}
+
+\item{fit_images}{Whether to make images that are larger than the text frames
+smaller (see "Images").}
 
 \item{pandoc_names}{The names to use for styles of content from pandoc:
 \code{"standard"} (default) keeps the names that pandoc's ICML writer gives them,
@@ -121,7 +125,8 @@ have the cell style \code{"TableHeader"}, and others \code{"Cell"}.
 \section{The pandoc writer}{
 
 pandoc's ICML writer does not support merged cells, more than one header row,
-footer rows, or a \code{custom-style} for a cell. This package has a writer for
+footer rows, a \code{custom-style} for a cell, alt text, or a width of images in
+percent. This package has a writer for
 pandoc that does. It is the file
 \code{system.file("pandoc/icml-styles.lua", package = "idmlr")}:
 
@@ -197,6 +202,25 @@ know where the files are, so links to relative paths are changed to full
 paths in \code{image_dir}. There is a warning if a file does not exist. Links to web
 addresses are not changed. Use \code{\link[=idml_copy_links]{idml_copy_links()}} to collect the files of a
 document in one folder.
+
+pandoc gives images the size of the file, or the \code{width} and \code{height} in the
+Markdown file. With \code{fit_images = TRUE}, images that are wider than the text
+frames of the story (a column of the narrowest one) or higher than the highest
+one are made smaller to fit. Smaller images are not changed. Indents of
+paragraphs and the width of table cells are not taken into account.
+
+pandoc's ICML writer ignores a width in percent, and leaves out the alt text.
+The pandoc writer of this package (see "The pandoc writer") supports both:
+\itemize{
+\item \verb{![](map.png)\{width=50\%\}} is half the width of a column of the text frame.
+The story needs a text frame before the content is added. To place the ICML in
+InDesign directly, give the width of the text in the metadata, such as
+\verb{idml-text-width: 6.5in}.
+\item The alt text of an image is in its Object Export Options in InDesign. For a
+figure, where the text in the brackets is the caption, use
+\verb{![Caption](map.png)\{alt="Alt text"\}}. A figure without it has no alt text, so
+the caption is not read twice.
+}
 }
 
 \section{What is not handled}{

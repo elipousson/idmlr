@@ -54,7 +54,8 @@
 #'
 #' @section The pandoc writer:
 #' pandoc's ICML writer does not support merged cells, more than one header row,
-#' footer rows, or a `custom-style` for a cell. This package has a writer for
+#' footer rows, a `custom-style` for a cell, alt text, or a width of images in
+#' percent. This package has a writer for
 #' pandoc that does. It is the file
 #' `system.file("pandoc/icml-styles.lua", package = "idmlr")`:
 #'
@@ -128,6 +129,24 @@
 #' addresses are not changed. Use [idml_copy_links()] to collect the files of a
 #' document in one folder.
 #'
+#' pandoc gives images the size of the file, or the `width` and `height` in the
+#' Markdown file. With `fit_images = TRUE`, images that are wider than the text
+#' frames of the story (a column of the narrowest one) or higher than the highest
+#' one are made smaller to fit. Smaller images are not changed. Indents of
+#' paragraphs and the width of table cells are not taken into account.
+#'
+#' pandoc's ICML writer ignores a width in percent, and leaves out the alt text.
+#' The pandoc writer of this package (see "The pandoc writer") supports both:
+#'
+#' - `![](map.png){width=50%}` is half the width of a column of the text frame.
+#'   The story needs a text frame before the content is added. To place the ICML in
+#'   InDesign directly, give the width of the text in the metadata, such as
+#'   `idml-text-width: 6.5in`.
+#' - The alt text of an image is in its Object Export Options in InDesign. For a
+#'   figure, where the text in the brackets is the caption, use
+#'   `![Caption](map.png){alt="Alt text"}`. A figure without it has no alt text, so
+#'   the caption is not read twice.
+#'
 #' @section What is not handled:
 #' Only one story of the
 #' content is used. IDs of the content are renumbered if the template already
@@ -150,6 +169,8 @@
 #' @param image_dir The folder that links to images in `content` are relative to.
 #'   Defaults to the folder of the ICML file. Set it to the folder of the Markdown
 #'   file if that is a different one.
+#' @param fit_images Whether to make images that are larger than the text frames
+#'   smaller (see "Images").
 #' @param pandoc_names The names to use for styles of content from pandoc:
 #'   `"standard"` (default) keeps the names that pandoc's ICML writer gives them,
 #'   and `"simple"` changes them (see "Simpler style names"). Use the same as in
@@ -190,6 +211,7 @@ idml_set_story <- function(idml,
                            overrides = c("keep", "clear"),
                            override_map = NULL,
                            image_dir = NULL,
+                           fit_images = TRUE,
                            pandoc_names = c("standard", "simple"),
                            error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
@@ -206,6 +228,7 @@ idml_set_story <- function(idml,
   }
   check_style_map(style_map, error_call = error_call)
   check_string(image_dir, allow_null = TRUE, call = error_call)
+  check_bool(fit_images, call = error_call)
   if (!is.null(image_dir) && !dir.exists(image_dir)) {
     cli_abort("{.arg image_dir} must be an existing folder.", call = error_call)
   }
@@ -239,6 +262,7 @@ idml_set_story <- function(idml,
   }
 
   resolve_content_links(new_doc, image_dir %||% content@path)
+  fit_content_images(new_doc, story_text_size(idml, story), fit = fit_images)
 
   map_overrides(new_doc, override_map, error_call)
   if (overrides == "clear") {
