@@ -89,9 +89,16 @@
 #' styles are only applied to ranges that have no character style yet. Styles
 #' that are not in `idml` are imported like other styles (see above).
 #'
+#' @section Images:
+#' Images in the content are links to files. pandoc and Quarto write the links as
+#' they are in the Markdown file, usually relative to it, but InDesign needs to
+#' know where the files are, so links to relative paths are changed to full
+#' paths in `image_dir`. There is a warning if a file does not exist. Links to web
+#' addresses are not changed. Use [idml_copy_links()] to collect the files of a
+#' document in one folder.
+#'
 #' @section What is not handled:
-#' Images in the content are links to files (`LinkResourceURI`) as pandoc wrote
-#' them, so the files have to be found by InDesign. Only one story of the
+#' Only one story of the
 #' content is used. IDs of the content are renumbered if the template already
 #' uses them. The new `idml` has not been opened in InDesign.
 #'
@@ -109,8 +116,11 @@
 #'   (the names) to styles of `idml` (the values), or the path to a YAML file
 #'   with `idml-styles` (see "Style names from pandoc and Quarto"). Reading a
 #'   file needs the yaml12 package.
+#' @param image_dir The folder that links to images in `content` are relative to.
+#'   Defaults to the folder of the ICML file. Set it to the folder of the Markdown
+#'   file if that is a different one.
 #' @returns A new `idml` object.
-#' @seealso [idml_check_content()], [read_icml()], [idml_import_styles()],
+#' @seealso [idml_copy_links()], [idml_check_content()], [read_icml()], [idml_import_styles()],
 #'   [idml_get_stories()]
 #' @examples
 #' idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "idmlr"))
@@ -144,6 +154,7 @@ idml_set_story <- function(idml,
                            style_map = NULL,
                            overrides = c("keep", "clear"),
                            override_map = NULL,
+                           image_dir = NULL,
                            error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
   check_string(story, call = error_call)
@@ -157,6 +168,10 @@ idml_set_story <- function(idml,
     )
   }
   check_style_map(style_map, error_call = error_call)
+  check_string(image_dir, allow_null = TRUE, call = error_call)
+  if (!is.null(image_dir) && !dir.exists(image_dir)) {
+    cli_abort("{.arg image_dir} must be an existing folder.", call = error_call)
+  }
 
   if (is_string(content)) {
     content <- read_icml(content, error_call = error_call)
@@ -182,6 +197,8 @@ idml_set_story <- function(idml,
     map <- resolve_style_map(style_map, content, idml, error_call = error_call)
     replace_references(new_doc, map)
   }
+
+  resolve_content_links(new_doc, image_dir %||% content@path)
 
   map_overrides(new_doc, override_map, error_call)
   if (overrides == "clear") {
@@ -267,6 +284,30 @@ idml_set_story <- function(idml,
 
   validate_idml(idml, error_call = error_call)
   idml
+}
+
+#' Change links to relative paths to full paths, in place
+#' @noRd
+resolve_content_links <- function(doc, dir) {
+  nodes <- xml2::xml_find_all(doc, "//Link[@LinkResourceURI]")
+  paths <- link_uri_to_path(xml2::xml_attr(nodes, "LinkResourceURI"))
+
+  relative <- !is.na(paths) & !is_absolute_path(paths)
+  dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+  paths[relative] <- file.path(dir, sub("^(\\./)+", "", paths[relative]))
+  for (i in which(relative)) {
+    xml2::xml_set_attr(nodes[[i]], "LinkResourceURI", path_to_link_uri(paths[[i]]))
+  }
+
+  missing <- unique(paths[!is.na(paths) & !file.exists(paths)])
+  if (length(missing) > 0) {
+    cli_warn(c(
+      "Can't find {length(missing)} image{?s} of the content: {.file {missing}}.",
+      "i" = "Use {.arg image_dir} if the images are relative to another folder."
+    ))
+  }
+
+  invisible(doc)
 }
 
 #' The name of the part in "Stories" with a story

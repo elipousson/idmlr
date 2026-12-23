@@ -46,6 +46,9 @@
   footnote markers).
 * `idml_check_content()` lists the styles that an ICML file uses, whether a
   template has them, and which entries of a `style_map` are not used.
+* `idml_set_story()` changes relative links to images to full paths (see
+  `image_dir`), and `idml_copy_links()` copies the linked files of a document to
+  a folder and links to the copies, with relative links by default.
 * The `style_map` of `idml_set_story()` can be a YAML file that lists the styles
   of a template under `idml-styles`, to share between documents (needs the
   yaml12 package).

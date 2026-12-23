@@ -12,6 +12,7 @@ idml_set_story(
   style_map = NULL,
   overrides = c("keep", "clear"),
   override_map = NULL,
+  image_dir = NULL,
   error_call = caller_env()
 )
 }
@@ -36,6 +37,10 @@ file needs the yaml12 package.}
 
 \item{override_map}{A named character vector that maps an attribute and its
 value (\code{"Position=Superscript"}) to a paragraph or character style.}
+
+\item{image_dir}{The folder that links to images in \code{content} are relative to.
+Defaults to the folder of the ICML file. Set it to the folder of the Markdown
+file if that is a different one.}
 
 \item{error_call}{The execution environment of a currently
 running function, e.g. \code{caller_env()}. The function will be
@@ -142,10 +147,19 @@ styles are only applied to ranges that have no character style yet. Styles
 that are not in \code{idml} are imported like other styles (see above).
 }
 
+\section{Images}{
+
+Images in the content are links to files. pandoc and Quarto write the links as
+they are in the Markdown file, usually relative to it, but InDesign needs to
+know where the files are, so links to relative paths are changed to full
+paths in \code{image_dir}. There is a warning if a file does not exist. Links to web
+addresses are not changed. Use \code{\link[=idml_copy_links]{idml_copy_links()}} to collect the files of a
+document in one folder.
+}
+
 \section{What is not handled}{
 
-Images in the content are links to files (\code{LinkResourceURI}) as pandoc wrote
-them, so the files have to be found by InDesign. Only one story of the
+Only one story of the
 content is used. IDs of the content are renumbered if the template already
 uses them. The new \code{idml} has not been opened in InDesign.
 }
@@ -176,6 +190,6 @@ story <- idml_get_stories(idml)$self[[1]]
 idml_get_paragraphs(idml_set_story(idml, story, icml))
 }
 \seealso{
-\code{\link[=idml_check_content]{idml_check_content()}}, \code{\link[=read_icml]{read_icml()}}, \code{\link[=idml_import_styles]{idml_import_styles()}},
+\code{\link[=idml_copy_links]{idml_copy_links()}}, \code{\link[=idml_check_content]{idml_check_content()}}, \code{\link[=read_icml]{read_icml()}}, \code{\link[=idml_import_styles]{idml_import_styles()}},
 \code{\link[=idml_get_stories]{idml_get_stories()}}
 }
