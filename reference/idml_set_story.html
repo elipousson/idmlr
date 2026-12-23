@@ -59,6 +59,10 @@ template, which hold the story, do the layout.</p>
 <span>  style_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  overrides <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keep"</span>, <span class="st">"clear"</span><span class="op">)</span>,</span>
 <span>  override_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  image_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fit_images <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  image_dpi <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pandoc_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"standard"</span>, <span class="st">"simple"</span><span class="op">)</span>,</span>
 <span>  error_call <span class="op">=</span> <span class="fu">caller_env</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -87,7 +91,9 @@ file.</p></dd>
 
 <dt id="arg-style-map">style_map<a class="anchor" aria-label="anchor" href="#arg-style-map"></a></dt>
 <dd><p>A named character vector that maps styles of the content
-(the names) to styles of <code>idml</code> (the values).</p></dd>
+(the names) to styles of <code>idml</code> (the values), or the path to a YAML file
+with <code>idml-styles</code> (see "Styles of a template with other names"). Reading a
+file needs the yaml12 package.</p></dd>
 
 
 <dt id="arg-overrides">overrides<a class="anchor" aria-label="anchor" href="#arg-overrides"></a></dt>
@@ -98,6 +104,30 @@ file.</p></dd>
 <dt id="arg-override-map">override_map<a class="anchor" aria-label="anchor" href="#arg-override-map"></a></dt>
 <dd><p>A named character vector that maps an attribute and its
 value (<code>"Position=Superscript"</code>) to a paragraph or character style.</p></dd>
+
+
+<dt id="arg-image-dir">image_dir<a class="anchor" aria-label="anchor" href="#arg-image-dir"></a></dt>
+<dd><p>The folder that links to images in <code>content</code> are relative to.
+Defaults to the folder of the ICML file. Set it to the folder of the Markdown
+file if that is a different one.</p></dd>
+
+
+<dt id="arg-fit-images">fit_images<a class="anchor" aria-label="anchor" href="#arg-fit-images"></a></dt>
+<dd><p>Whether to make images that are larger than the text frames
+smaller (see "Images").</p></dd>
+
+
+<dt id="arg-image-dpi">image_dpi<a class="anchor" aria-label="anchor" href="#arg-image-dpi"></a></dt>
+<dd><p>The resolution of PNG and JPEG images that do not have one in the
+file, for example the <code>dpi</code> of plots from R (see "Images"). <code>NULL</code> (default)
+for 72, as in pandoc.</p></dd>
+
+
+<dt id="arg-pandoc-names">pandoc_names<a class="anchor" aria-label="anchor" href="#arg-pandoc-names"></a></dt>
+<dd><p>The names to use for styles of content from pandoc:
+<code>"standard"</code> (default) keeps the names that pandoc's ICML writer gives them,
+and <code>"simple"</code> changes them (see "Simpler style names"). Use the same as in
+<code><a href="idml_add_pandoc_styles.html">idml_add_pandoc_styles()</a></code>.</p></dd>
 
 
 <dt id="arg-error-call">error_call<a class="anchor" aria-label="anchor" href="#arg-error-call"></a></dt>
@@ -135,6 +165,78 @@ Styles that exist in <code>idml</code> are never changed.</p></li>
 <li><p><code>"error"</code>: it is an error if there are any.</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="style-names-from-pandoc-and-quarto">Style names from pandoc and Quarto<a class="anchor" aria-label="anchor" href="#style-names-from-pandoc-and-quarto"></a></h2>
+
+
+<p>pandoc names the styles itself (<code>"Header1"</code>, <code>"BulList &gt; first"</code>), and the
+<code>custom-style</code> of a div only goes in front of them: a paragraph in
+<code>::: {custom-style="Body Text"}</code> has the style <code>"Body Text &gt; Paragraph"</code>.</p>
+<p>The simplest way to use them is a template with styles of the same names, which
+then works like a reference document for Word: the look of the styles comes
+from the template. <code><a href="idml_add_pandoc_styles.html">idml_add_pandoc_styles()</a></code> adds them to a template.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="simpler-style-names">Simpler style names<a class="anchor" aria-label="anchor" href="#simpler-style-names"></a></h2>
+
+
+<p>pandoc's ICML writer has more styles than InDesign needs. With
+<code>pandoc_names = "simple"</code>, these are changed before <code>style_map</code> is applied, so
+use the simple names in <code>style_map</code>:</p><ul><li><p>The first item of a list has the same style as the others: <code>"BulList"</code>, not
+<code>"BulList &gt; first"</code>. For space around a list but not between its items, set
+the space between paragraphs with the same style in InDesign (CC 2019 or
+later). <code>"NumList &gt; beginsWith-3"</code> is <code>"NumList"</code>. The numbers do not change.</p></li>
+<li><p>Text in tables has the style <code>"TablePar"</code> or <code>"TableHeader"</code>, with the
+alignment as local formatting, in place of
+<code>"TablePar &gt; TableHeader &gt; RightAlign"</code> and so on. Cells in the header row
+have the cell style <code>"TableHeader"</code>, and others <code>"Cell"</code>.</p></li>
+<li><p>Frames of images have the object style <code>"Figure Image"</code> (in a figure) or
+<code>"Inline Image"</code>, unless they have an <code>object-style</code>.</p></li>
+</ul><p><code>overrides = "clear"</code> also removes the alignment.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-pandoc-writer">The pandoc writer<a class="anchor" aria-label="anchor" href="#the-pandoc-writer"></a></h2>
+
+
+<p>pandoc's ICML writer does not support merged cells, more than one header row,
+footer rows, a <code>custom-style</code> for a cell, or alt text, alignment, or a
+width in percent for images. This package has a writer for
+pandoc that does. It is the file
+<code>system.file("pandoc/icml-styles.lua", package = "idmlr")</code>:</p>
+<p></p><div class="sourceCode sh"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">pandoc</span> <span class="at">-s</span> <span class="at">-t</span> icml-styles.lua doc.md <span class="at">-o</span> doc.icml</span></code></pre><p></p></div>
+<p>It writes the simple names (see above), with the cell style <code>"TableFooter"</code> for
+footer rows, so <code>pandoc_names</code> makes no difference. Put
+<code>idml-pandoc-names: standard</code> in the metadata of the document to get the same
+ICML as from pandoc. <code><a href="icml_document.html">icml_document()</a></code> uses the writer for R Markdown, and
+<code><a href="idml_use_quarto.html">idml_use_quarto()</a></code> adds a format that uses it to a Quarto project. With Quarto's
+own <code>format: icml</code>, use <code>pandoc_names = "simple"</code>.</p>
+<p>The writer can also use the names of a template, with a file as described in
+"Styles of a template with other names", for example to place the ICML in
+InDesign directly:</p>
+<p></p><div class="sourceCode sh"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">pandoc</span> <span class="at">-s</span> <span class="at">-t</span> icml-styles.lua <span class="at">--metadata-file</span> styles.yml doc.md <span class="at">-o</span> doc.icml</span></code></pre><p></p></div>
+<p>pandoc reads the names as Markdown, so for the writer, put a name with
+characters that mean something in Markdown in backticks
+(<code>"`Note -- small`"</code>). <code>style_map</code> removes the backticks.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="styles-of-a-template-with-other-names">Styles of a template with other names<a class="anchor" aria-label="anchor" href="#styles-of-a-template-with-other-names"></a></h2>
+
+
+<p>For a template with other names, list the styles to use instead in a YAML file,
+which can be shared by all documents for the template:</p>
+<p></p><div class="sourceCode yaml"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">idml-styles</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="at">  </span><span class="fu">paragraph</span><span class="kw">:</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="at">    </span><span class="fu">Header1</span><span class="kw">:</span><span class="at"> </span><span class="st">"Headings:Heading 1"</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="at">    </span><span class="fu">"Body Text &gt; Paragraph"</span><span class="kw">:</span><span class="at"> Body Text</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="at">  </span><span class="fu">character</span><span class="kw">:</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="at">    </span><span class="fu">Bold</span><span class="kw">:</span><span class="at"> Strong</span></span></code></pre><p></p></div>
+<p>The keys are <code>paragraph</code>, <code>character</code>, <code>table</code>, <code>cell</code>, and <code>object</code>. A style in a style
+group is <code>"Group:Style"</code>. Use the file as the <code>style_map</code>, with ICML from
+<code>pandoc -t icml</code> or from Quarto's <code>format: icml</code>. Styles in the file that the
+content does not have are skipped, but it is an error if the content has a
+style and <code>idml</code> lacks the style to use instead. <code><a href="idml_check_content.html">idml_check_content()</a></code> shows
+both.</p>
+    </div>
+    <div class="section level2">
     <h2 id="local-formatting-overrides-">Local formatting (overrides)<a class="anchor" aria-label="anchor" href="#local-formatting-overrides-"></a></h2>
 
 
@@ -154,17 +256,55 @@ styles are only applied to ranges that have no character style yet. Styles
 that are not in <code>idml</code> are imported like other styles (see above).</p>
     </div>
     <div class="section level2">
+    <h2 id="images">Images<a class="anchor" aria-label="anchor" href="#images"></a></h2>
+
+
+<p>Images in the content are links to files. pandoc and Quarto write the links as
+they are in the Markdown file, usually relative to it, but InDesign needs to
+know where the files are, so links to relative paths are changed to full
+paths in <code>image_dir</code>. There is a warning if a file does not exist. Links to web
+addresses are not changed. Use <code><a href="idml_copy_links.html">idml_copy_links()</a></code> to collect the files of a
+document in one folder.</p>
+<p>pandoc gives images the size of the file, or the <code>width</code> and <code>height</code> in the
+Markdown file. With <code>fit_images = TRUE</code>, images that are wider than the text
+frames of the story (a column of the narrowest one) or higher than the highest
+one are made smaller to fit. Smaller images are not changed. Indents of
+paragraphs and the width of table cells are not taken into account.</p>
+<p>Some programs write PNG and JPEG files without a resolution, such as R's default
+PNG device on macOS, which Quarto uses for plots. pandoc uses 72 pixels per inch
+for those, which is too large for most plots: set <code>image_dpi</code> to the resolution of
+the plots (96 is the default in Quarto). It is not used for images with another
+size in the ICML, from the file or from a <code>width</code>. PDF and SVG files always have
+the right size, so they are better for plots: <code>fig-format: pdf</code> in Quarto, or
+the formats from <code><a href="idml_use_quarto.html">idml_use_quarto()</a></code> and <code><a href="icml_document.html">icml_document()</a></code>, where it is the
+default.</p>
+<p>With pandoc 3.9.0.1 or later, <code>![](map.png){object-style="Photo"}</code> gives the frame of
+an image the object style <code>"Photo"</code>. Object styles are mapped and imported like
+other styles. The size of the frame does not come from the object style.</p>
+<p>pandoc's ICML writer ignores a width in percent, and leaves out the alt text.
+The pandoc writer of this package (see "The pandoc writer") supports both:</p><ul><li><p><code>![](map.png){width=50%}</code> is half the width of a column of the text frame.
+The story needs a text frame before the content is added. To place the ICML in
+InDesign directly, give the width of the text in the metadata, such as
+<code>idml-text-width: 6.5in</code>.</p></li>
+<li><p>The alt text of an image is in its Object Export Options in InDesign. For a
+figure, where the text in the brackets is the caption, use
+<code>![Caption](map.png){alt="Alt text"}</code>. A figure without it has no alt text, so
+the caption is not read twice. <code>fig-alt</code> works too.</p></li>
+<li><p><code>![Caption](map.png){fig-align="center"}</code> aligns the paragraphs with the image
+and the caption. The values are <code>left</code>, <code>center</code>, and <code>right</code>.</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="what-is-not-handled">What is not handled<a class="anchor" aria-label="anchor" href="#what-is-not-handled"></a></h2>
 
 
-<p>Images in the content are links to files (<code>LinkResourceURI</code>) as pandoc wrote
-them, so the files have to be found by InDesign. Only one story of the
+<p>Only one story of the
 content is used. IDs of the content are renumbered if the template already
 uses them. The new <code>idml</code> has not been opened in InDesign.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="read_icml.html">read_icml()</a></code>, <code><a href="idml_import_styles.html">idml_import_styles()</a></code>, <code><a href="idml_get_stories.html">idml_get_stories()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="idml_add_pandoc_styles.html">idml_add_pandoc_styles()</a></code>, <code><a href="idml_check_content.html">idml_check_content()</a></code>,
+<code><a href="idml_copy_links.html">idml_copy_links()</a></code>, <code><a href="read_icml.html">read_icml()</a></code>, <code><a href="idml_import_styles.html">idml_import_styles()</a></code>, <code><a href="idml_get_stories.html">idml_get_stories()</a></code></p></div>
     </div>
 
     <div class="section level2">

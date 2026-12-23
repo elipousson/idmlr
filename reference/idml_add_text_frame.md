@@ -30,13 +30,14 @@ idml_add_text_frame(
 
 - page:
 
-  The `self` of a document page (see
+  The `self` of one or more document pages (see
   [`idml_get_pages()`](https://elipousson.github.io/idmlr/reference/idml_get_spreads.md)).
 
 - story:
 
-  `NULL` for a new story, or the `self` of a story that is not in a text
-  frame.
+  `NULL` for a new story, or the `self` of a story. The story can't be
+  one that is only in a text frame on a parent page or in an anchored
+  one.
 
 - bounds:
 
@@ -74,8 +75,20 @@ A new `idml` object.
 With `story = NULL`, a new empty story is added, and it is the last row
 of
 [`idml_get_stories()`](https://elipousson.github.io/idmlr/reference/idml_get_stories.md).
-With the `self` of a story, the frame shows that story; it can't already
-be in a text frame (the text frames of a story can't be threaded yet).
+With the `self` of a story, the frame shows that story.
+
+## Threaded text frames
+
+If the story is already in text frames on document pages, the new frame
+is threaded after the last of them, so text that does not fit in those
+continues in the new one. With several pages, each gets a text frame,
+and the frames are threaded in the order of `page`. Use
+[`idml_add_pages()`](https://elipousson.github.io/idmlr/reference/idml_add_pages.md)
+first if the document has too few pages. How many pages a text needs is
+only known when InDesign composes it: it marks text that does not fit as
+overset.
+
+## Position and style
 
 The frame is a new item of the spread, not an override of a parent page
 item (an override gets its own copy of the story in InDesign, and a link
@@ -85,6 +98,7 @@ of the primary text frame of the page's parent page when it has one.
 
 ## See also
 
+[`idml_add_pages()`](https://elipousson.github.io/idmlr/reference/idml_add_pages.md),
 [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md),
 [`idml_get_page_items()`](https://elipousson.github.io/idmlr/reference/idml_get_page_items.md)
 
@@ -109,4 +123,17 @@ idml_get_page_items(framed)
 #> #   locked <lgl>, visible <lgl>, top <dbl>, left <dbl>, bottom <dbl>,
 #> #   right <dbl>, width <dbl>, height <dbl>, fill_color <chr>,
 #> #   stroke_color <chr>, stroke_weight <dbl>, image_link <chr>
+
+# Three pages with threaded text frames
+longer <- idml_add_pages(idml, 2)
+pages <- idml_get_pages(longer)
+threaded <- idml_add_text_frame(longer, pages$self[pages$source == "document"])
+idml_get_page_items(threaded)[c("page_name", "previous_text_frame", "self", "next_text_frame")]
+#> # A tibble: 4 × 4
+#>   page_name previous_text_frame self  next_text_frame
+#>   <chr>     <chr>               <chr> <chr>          
+#> 1 1         NA                  u2ed  u2ee           
+#> 2 2         u2ed                u2ee  u2ef           
+#> 3 3         u2ee                u2ef  NA             
+#> 4 A         NA                  u2e7  NA             
 ```

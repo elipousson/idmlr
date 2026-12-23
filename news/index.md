@@ -77,13 +77,62 @@
   form.
 - [`idml_add_text_frame()`](https://elipousson.github.io/idmlr/reference/idml_add_text_frame.md)
   adds a text frame to a document page, with a new story if you don’t
-  give one.
+  give one. With several pages, or a story that is already on a page,
+  the text frames are threaded.
+- [`idml_add_pages()`](https://elipousson.github.io/idmlr/reference/idml_add_pages.md)
+  adds pages to the end of a document without facing pages.
 - [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
   puts the content of an ICML file into a story of a template, with
   `style_map` to use the template’s styles, import of styles the
   template lacks, and hyperlinks. `overrides = "clear"` and
   `override_map` deal with the local formatting that pandoc adds (list
   restarts, superscript footnote markers).
+- [`idml_check_content()`](https://elipousson.github.io/idmlr/reference/idml_check_content.md)
+  lists the styles that an ICML file uses, whether a template has them,
+  and which entries of a `style_map` are not used.
+- [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
+  changes relative links to images to full paths (see `image_dir`), and
+  [`idml_copy_links()`](https://elipousson.github.io/idmlr/reference/idml_copy_links.md)
+  copies the linked files of a document to a folder and links to the
+  copies, with relative links by default.
+- The `style_map` of
+  [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
+  can be a YAML file that lists the styles of a template under
+  `idml-styles`, to share between documents (needs the yaml12 package).
+- [`idml_add_pandoc_styles()`](https://elipousson.github.io/idmlr/reference/idml_add_pandoc_styles.md)
+  adds the styles for content from pandoc to a template, so it works
+  like a reference document for Word, without a `style_map`.
+- A pandoc writer (`icml-styles.lua`) writes ICML with fewer styles (no
+  `BulList > first`), cell styles for header and footer rows, merged
+  cells, and the `custom-style` of cells. It can also use the names in
+  the YAML file.
+- The pandoc writer keeps the alt text of images and supports widths in
+  percent, and
+  [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
+  makes images fit the text frames (`fit_images`).
+- [`idml_use_quarto()`](https://elipousson.github.io/idmlr/reference/idml_use_quarto.md)
+  adds a format to a Quarto project (`format: idml-icml`) that uses the
+  pandoc writer. It also keeps the captions of cross-referenced figures
+  and tables, which Quarto’s own `icml` format leaves out.
+- [`icml_document()`](https://elipousson.github.io/idmlr/reference/icml_document.md)
+  is an R Markdown output format that uses the pandoc writer, with plots
+  that keep their size, caption, alt text, alignment, and object style.
+- The `image_dpi` of
+  [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
+  is for plots and other images without a resolution in the file. The
+  pandoc writer supports `fig-align` and `fig-alt`.
+- [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md)
+  maps and imports object styles, such as those from pandoc’s
+  `object-style` for images. With the simple names, image frames have
+  the object styles `Figure Image` and `Inline Image`.
+- `pandoc_names` chooses between the simpler style names and those of
+  pandoc’s ICML writer in
+  [`idml_add_pandoc_styles()`](https://elipousson.github.io/idmlr/reference/idml_add_pandoc_styles.md),
+  [`idml_set_story()`](https://elipousson.github.io/idmlr/reference/idml_set_story.md),
+  and
+  [`idml_check_content()`](https://elipousson.github.io/idmlr/reference/idml_check_content.md).
+  See
+  [`?idml_set_story`](https://elipousson.github.io/idmlr/reference/idml_set_story.md).
 
 ### Known limits
 
@@ -92,7 +141,7 @@
   restarts, superscript footnote markers) are kept as overrides unless
   `overrides = "clear"`.
 - Only styles and story content can be changed. Pages and page items are
-  read-only apart from adding text frames.
+  read-only apart from adding pages and text frames.
 - [`idml_import_styles()`](https://elipousson.github.io/idmlr/reference/idml_import_styles.md)
   does not copy parent pages, fonts, composite fonts, or XML tags and
   mappings.

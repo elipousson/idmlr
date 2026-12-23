@@ -5,9 +5,14 @@
 <url><loc>https://elipousson.github.io/idmlr/authors.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/index.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/news/index.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/icml_document.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/idml_add_pages.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/idml_add_pandoc_styles.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_add_styles.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_add_text_frame.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/idml_check_content.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/idml_copy_links.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_count_style_usage.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_delete_styles.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_get_colors.html</loc></url>
@@ -37,6 +42,7 @@
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_rename_styles.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_set_story.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idml_update_styles.html</loc></url>
+<url><loc>https://elipousson.github.io/idmlr/reference/idml_use_quarto.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/idmlr-package.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/index.html</loc></url>
 <url><loc>https://elipousson.github.io/idmlr/reference/read_icml.html</loc></url>

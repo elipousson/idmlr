@@ -50,6 +50,12 @@ IDML file:
 - style references without the type prefix (e.g. `"Header1"`) get it
   (`"ParagraphStyle/Header1"`),
 
+- paragraphs with an empty style name, which pandoc writes for a figure
+  with several images, get `[Basic Paragraph]`,
+
+- image frames with an object style lose pandoc's local stroke weight of
+  0, so the stroke of the object style is used,
+
 - the `BasedOn` of a built-in style is a string, as in IDML.
 
 Hyperlinks (`Hyperlink` and the URL destinations) are kept in
@@ -83,7 +89,7 @@ writeLines(
 )
 
 read_icml(icml)
-#> <idml>: file1cbe14943a68.icml
-#> Extracted to: /tmp/Rtmp6ColP2
+#> <idml>: file1beb78e24e9d.icml
+#> Extracted to: /tmp/RtmpaxXkK3
 #> Spreads: 0, master spreads: 0, stories: 1
 ```

@@ -58,14 +58,34 @@
 <ul><li>
 <code><a href="../reference/read_icml.html">read_icml()</a></code> reads an ICML file (<code>pandoc -t icml</code>) as an <code>idml</code> object in IDML form.</li>
 <li>
-<code><a href="../reference/idml_add_text_frame.html">idml_add_text_frame()</a></code> adds a text frame to a document page, with a new story if you don’t give one.</li>
+<code><a href="../reference/idml_add_text_frame.html">idml_add_text_frame()</a></code> adds a text frame to a document page, with a new story if you don’t give one. With several pages, or a story that is already on a page, the text frames are threaded.</li>
+<li>
+<code><a href="../reference/idml_add_pages.html">idml_add_pages()</a></code> adds pages to the end of a document without facing pages.</li>
 <li>
 <code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> puts the content of an ICML file into a story of a template, with <code>style_map</code> to use the template’s styles, import of styles the template lacks, and hyperlinks. <code>overrides = "clear"</code> and <code>override_map</code> deal with the local formatting that pandoc adds (list restarts, superscript footnote markers).</li>
+<li>
+<code><a href="../reference/idml_check_content.html">idml_check_content()</a></code> lists the styles that an ICML file uses, whether a template has them, and which entries of a <code>style_map</code> are not used.</li>
+<li>
+<code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> changes relative links to images to full paths (see <code>image_dir</code>), and <code><a href="../reference/idml_copy_links.html">idml_copy_links()</a></code> copies the linked files of a document to a folder and links to the copies, with relative links by default.</li>
+<li>The <code>style_map</code> of <code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> can be a YAML file that lists the styles of a template under <code>idml-styles</code>, to share between documents (needs the yaml12 package).</li>
+<li>
+<code><a href="../reference/idml_add_pandoc_styles.html">idml_add_pandoc_styles()</a></code> adds the styles for content from pandoc to a template, so it works like a reference document for Word, without a <code>style_map</code>.</li>
+<li>A pandoc writer (<code>icml-styles.lua</code>) writes ICML with fewer styles (no <code>BulList &gt; first</code>), cell styles for header and footer rows, merged cells, and the <code>custom-style</code> of cells. It can also use the names in the YAML file.</li>
+<li>The pandoc writer keeps the alt text of images and supports widths in percent, and <code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> makes images fit the text frames (<code>fit_images</code>).</li>
+<li>
+<code><a href="../reference/idml_use_quarto.html">idml_use_quarto()</a></code> adds a format to a Quarto project (<code>format: idml-icml</code>) that uses the pandoc writer. It also keeps the captions of cross-referenced figures and tables, which Quarto’s own <code>icml</code> format leaves out.</li>
+<li>
+<code><a href="../reference/icml_document.html">icml_document()</a></code> is an R Markdown output format that uses the pandoc writer, with plots that keep their size, caption, alt text, alignment, and object style.</li>
+<li>The <code>image_dpi</code> of <code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> is for plots and other images without a resolution in the file. The pandoc writer supports <code>fig-align</code> and <code>fig-alt</code>.</li>
+<li>
+<code><a href="../reference/idml_set_story.html">idml_set_story()</a></code> maps and imports object styles, such as those from pandoc’s <code>object-style</code> for images. With the simple names, image frames have the object styles <code>Figure Image</code> and <code>Inline Image</code>.</li>
+<li>
+<code>pandoc_names</code> chooses between the simpler style names and those of pandoc’s ICML writer in <code><a href="../reference/idml_add_pandoc_styles.html">idml_add_pandoc_styles()</a></code>, <code><a href="../reference/idml_set_story.html">idml_set_story()</a></code>, and <code><a href="../reference/idml_check_content.html">idml_check_content()</a></code>. See <code><a href="../reference/idml_set_story.html">?idml_set_story</a></code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="known-limits-0-1-0">Known limits<a class="anchor" aria-label="anchor" href="#known-limits-0-1-0"></a></h3>
 <ul><li>Style edits, style imports, and new text frames were checked by opening the files in InDesign. Pandoc’s local overrides (list restarts, superscript footnote markers) are kept as overrides unless <code>overrides = "clear"</code>.</li>
-<li>Only styles and story content can be changed. Pages and page items are read-only apart from adding text frames.</li>
+<li>Only styles and story content can be changed. Pages and page items are read-only apart from adding pages and text frames.</li>
 <li>
 <code><a href="../reference/idml_import_styles.html">idml_import_styles()</a></code> does not copy parent pages, fonts, composite fonts, or XML tags and mappings.</li>
 </ul></div>

@@ -2,12 +2,21 @@
 
 ## All functions
 
+- [`icml_document()`](https://elipousson.github.io/idmlr/reference/icml_document.md)
+  : R Markdown output format for InDesign (ICML)
+
 - [`idml()`](https://elipousson.github.io/idmlr/reference/idml.md)
   [`new_idml()`](https://elipousson.github.io/idmlr/reference/idml.md)
   [`validate_idml()`](https://elipousson.github.io/idmlr/reference/idml.md)
   :
 
   The `idml` class
+
+- [`idml_add_pages()`](https://elipousson.github.io/idmlr/reference/idml_add_pages.md)
+  : Add pages to the end of a document
+
+- [`idml_add_pandoc_styles()`](https://elipousson.github.io/idmlr/reference/idml_add_pandoc_styles.md)
+  : Add the styles that pandoc uses to a template
 
 - [`idml_add_styles()`](https://elipousson.github.io/idmlr/reference/idml_add_styles.md)
   :
@@ -16,6 +25,12 @@
 
 - [`idml_add_text_frame()`](https://elipousson.github.io/idmlr/reference/idml_add_text_frame.md)
   : Add a text frame to a page
+
+- [`idml_check_content()`](https://elipousson.github.io/idmlr/reference/idml_check_content.md)
+  : Check the styles of content against a template
+
+- [`idml_copy_links()`](https://elipousson.github.io/idmlr/reference/idml_copy_links.md)
+  : Copy linked files to a folder and link to the copies
 
 - [`idml_count_style_usage()`](https://elipousson.github.io/idmlr/reference/idml_count_style_usage.md)
   : Count how often styles are used
@@ -157,6 +172,9 @@
   :
 
   Update styles in an `idml` object
+
+- [`idml_use_quarto()`](https://elipousson.github.io/idmlr/reference/idml_use_quarto.md)
+  : Add the Quarto format for InDesign to a project
 
 - [`read_icml()`](https://elipousson.github.io/idmlr/reference/read_icml.md)
   :

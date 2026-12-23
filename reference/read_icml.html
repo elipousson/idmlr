@@ -84,6 +84,10 @@ file:</p><ul><li><p>pandoc's default styles <code>$ID/NormalCharacterStyle</code
 character style become <code>CharacterStyle/$ID/[No character style]</code>,</p></li>
 <li><p>style references without the type prefix (e.g. <code>"Header1"</code>) get it
 (<code>"ParagraphStyle/Header1"</code>),</p></li>
+<li><p>paragraphs with an empty style name, which pandoc writes for a figure with
+several images, get <code>[Basic Paragraph]</code>,</p></li>
+<li><p>image frames with an object style lose pandoc's local stroke weight of 0, so
+the stroke of the object style is used,</p></li>
 <li><p>the <code>BasedOn</code> of a built-in style is a string, as in IDML.</p></li>
 </ul><p>Hyperlinks (<code>Hyperlink</code> and the URL destinations) are kept in
 <code>designmap.xml</code>, where IDML has them.</p>
@@ -115,8 +119,8 @@ character style become <code>CharacterStyle/$ID/[No character style]</code>,</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">read_icml</span><span class="op">(</span><span class="va">icml</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">&lt;idml&gt;</span>: <span style="color: #0000BB;">file1cbe14943a68.icml</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Extracted to: <span style="color: #0000BB;">/tmp/Rtmp6ColP2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">&lt;idml&gt;</span>: <span style="color: #0000BB;">file1beb78e24e9d.icml</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Extracted to: <span style="color: #0000BB;">/tmp/RtmpaxXkK3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Spreads: 0, master spreads: 0, stories: 1</span>
 </code></pre></div>
     </div>
