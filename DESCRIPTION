@@ -24,6 +24,8 @@ Imports:
     xml2,
     zip
 Suggests: 
+    knitr,
+    rmarkdown,
     testthat (>= 3.0.0),
     withr,
     yaml12

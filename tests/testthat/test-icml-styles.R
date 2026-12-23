@@ -287,9 +287,6 @@ image_frames <- function(lines, ...) {
   story <- read_icml(styled_icml(lines, ...)$file)@contents$Stories[[1]]
   xml2::xml_find_all(story, "//Rectangle")
 }
-alt_text <- function(frames) {
-  xml2::xml_attr(xml2::xml_find_first(frames, "./ObjectExportOption"), "CustomAltText")
-}
 
 test_that("the writer keeps the alt text of images", {
   skip_if_no_pandoc()
@@ -397,4 +394,25 @@ test_that("the object-style of an image is used", {
     styles <- idml_get_styles(result, type = "object")
     expect_equal(styles$based_on[styles$self == "ObjectStyle/Photos%3aWide"], "ObjectStyle/$ID/[None]")
   }
+})
+
+test_that("fig-align and fig-alt of Quarto are used", {
+  skip_if_no_pandoc()
+  png <- png_file()
+  icml <- styled_icml(c(
+    sprintf("- ![Caption](%s){fig-align='center' fig-alt='Alt'}", png), "", "- b", "",
+    sprintf("![](%s){fig-align='right'}<!-- -->", png), "",
+    sprintf("Text ![](%s){fig-align='right'}", png), "",
+    sprintf("![Caption](%s){fig-align='default'}", png)
+  ))$file
+  story <- read_icml(icml)@contents$Stories[[1]]
+  ranges <- xml2::xml_find_all(story, "//ParagraphStyleRange")
+  expect_equal(
+    xml2::xml_attr(ranges, "Justification"),
+    c("CenterAlign", "CenterAlign", NA, "RightAlign", NA, NA, NA)
+  )
+  # The figure is still the first block of the list
+  expect_equal(xml2::xml_attr(ranges[[1]], "NumberingContinue"), "false")
+  expect_equal(alt_text(xml2::xml_find_all(story, "//Rectangle"))[[1]], "Alt")
+  expect_false(any(grepl("idmlr-(image|figure)", readLines(icml))))
 })

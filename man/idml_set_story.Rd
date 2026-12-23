@@ -14,6 +14,7 @@ idml_set_story(
   override_map = NULL,
   image_dir = NULL,
   fit_images = TRUE,
+  image_dpi = NULL,
   pandoc_names = c("standard", "simple"),
   error_call = caller_env()
 )
@@ -46,6 +47,10 @@ file if that is a different one.}
 
 \item{fit_images}{Whether to make images that are larger than the text frames
 smaller (see "Images").}
+
+\item{image_dpi}{The resolution of PNG and JPEG images that do not have one in the
+file, for example the \code{dpi} of plots from R (see "Images"). \code{NULL} (default)
+for 72, as in pandoc.}
 
 \item{pandoc_names}{The names to use for styles of content from pandoc:
 \code{"standard"} (default) keeps the names that pandoc's ICML writer gives them,
@@ -127,8 +132,8 @@ have the cell style \code{"TableHeader"}, and others \code{"Cell"}.
 \section{The pandoc writer}{
 
 pandoc's ICML writer does not support merged cells, more than one header row,
-footer rows, a \code{custom-style} for a cell, alt text, or a width of images in
-percent. This package has a writer for
+footer rows, a \code{custom-style} for a cell, or alt text, alignment, or a
+width in percent for images. This package has a writer for
 pandoc that does. It is the file
 \code{system.file("pandoc/icml-styles.lua", package = "idmlr")}:
 
@@ -138,8 +143,8 @@ pandoc that does. It is the file
 It writes the simple names (see above), with the cell style \code{"TableFooter"} for
 footer rows, so \code{pandoc_names} makes no difference. Put
 \code{idml-pandoc-names: standard} in the metadata of the document to get the same
-ICML as from pandoc. The writer has not been set up for Quarto: use
-\code{format: icml} with \code{pandoc_names = "simple"}.
+ICML as from pandoc. \code{\link[=icml_document]{icml_document()}} uses the writer for R Markdown. It has not
+been set up for Quarto: use \code{format: icml} with \code{pandoc_names = "simple"}.
 
 The writer can also use the names of a template, with a file as described in
 "Styles of a template with other names", for example to place the ICML in
@@ -211,6 +216,14 @@ frames of the story (a column of the narrowest one) or higher than the highest
 one are made smaller to fit. Smaller images are not changed. Indents of
 paragraphs and the width of table cells are not taken into account.
 
+Some programs write PNG and JPEG files without a resolution, such as R's default
+PNG device on macOS, which Quarto uses for plots. pandoc uses 72 pixels per inch
+for those, which is too large for most plots: set \code{image_dpi} to the resolution of
+the plots (96 is the default in Quarto). It is not used for images with another
+size in the ICML, from the file or from a \code{width}. PDF and SVG files always have
+the right size, so they are better for plots: \code{fig-format: pdf} in Quarto, or
+\code{\link[=icml_document]{icml_document()}} for R Markdown.
+
 With pandoc 3.9.0.1 or later, \verb{![](map.png)\{object-style="Photo"\}} gives the frame of
 an image the object style \code{"Photo"}. Object styles are mapped and imported like
 other styles. The size of the frame does not come from the object style.
@@ -225,7 +238,9 @@ InDesign directly, give the width of the text in the metadata, such as
 \item The alt text of an image is in its Object Export Options in InDesign. For a
 figure, where the text in the brackets is the caption, use
 \verb{![Caption](map.png)\{alt="Alt text"\}}. A figure without it has no alt text, so
-the caption is not read twice.
+the caption is not read twice. \code{fig-alt} works too.
+\item \verb{![Caption](map.png)\{fig-align="center"\}} aligns the paragraphs with the image
+and the caption. The values are \code{left}, \code{center}, and \code{right}.
 }
 }
 

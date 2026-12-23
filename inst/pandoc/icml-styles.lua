@@ -17,6 +17,7 @@
 -- 3. Images. The alt text is kept, and a width in percent is part of the width of
 --    the text: "idml-text-width" in the metadata, such as "6.5in", or the text
 --    frame when idml_set_story() in the R package idmlr adds the content.
+--    fig-align aligns a figure and its caption, and fig-alt is the alt text.
 --    The frames have the object style "Figure Image" or "Inline Image", or their
 --    object-style.
 -- 4. Names of the template, from the metadata of the document or a metadata file
@@ -437,14 +438,16 @@ local function read_text_width(meta)
   return width * size
 end
 
+local figure_alignments = { left = 'LeftAlign', center = 'CenterAlign', right = 'RightAlign' }
+
 --- Put a comment before each image, to find it in the ICML
 -- pandoc only makes a figure of an image that is alone in it, so for those the
--- comment is a block.
+-- comment is a block after the figure.
 local function mark_images(doc, text_width)
   local images = {}
 
-  local function mark(image, caption)
-    local alt = image.attributes.alt or pandoc.utils.stringify(image.caption)
+  local function mark(image, caption, is_block)
+    local alt = image.attributes.alt or image.attributes['fig-alt'] or pandoc.utils.stringify(image.caption)
     if caption and alt == pandoc.utils.stringify(caption) then
       alt = ''
     end
@@ -456,7 +459,8 @@ local function mark_images(doc, text_width)
       image.attributes.width = string.format('%.4fpt', text_width * percent / 100)
       percent = nil
     end
-    table.insert(images, { alt = alt, percent = percent })
+    local align = is_block and figure_alignments[image.attributes['fig-align'] or '']
+    table.insert(images, { alt = alt, percent = percent, align = align, in_paragraph = caption == nil })
     return '<!--idmlr-image-' .. #images .. '-->', image
   end
 
@@ -477,11 +481,29 @@ local function mark_images(doc, text_width)
       if not is_single then
         return nil
       end
-      local comment, image = mark(block.content[1], figure.caption.long)
+      local comment, image = mark(block.content[1], figure.caption.long, true)
       block.content = { image }
       figure.content = { block }
       figure.caption.long = figure.caption.long:walk(inline)
-      return { pandoc.RawBlock('icml', comment), figure }, false
+      -- After the figure, so it is still the first block of a list item
+      return { figure, pandoc.RawBlock('icml', (comment:gsub('image', 'figure'))) }, false
+    end,
+    Para = function(para)
+      -- knitr puts an empty HTML comment after an image without a caption
+      local first = para.content[1]
+      for i = 2, #para.content do
+        local other = para.content[i]
+        if not (other.t == 'Space' or other.t == 'SoftBreak' or (other.t == 'RawInline' and other.format == 'html')) then
+          return nil
+        end
+      end
+      if not first or first.t ~= 'Image' then
+        return nil
+      end
+      local comment, image = mark(first, nil, true)
+      para.content[1] = image
+      para.content:insert(1, pandoc.RawInline('icml', comment))
+      return para, false
     end,
     Image = inline.Image,
   })
@@ -490,25 +512,45 @@ end
 
 --- Add the alt text and the width in percent to the frames of the images
 local function fix_images(icml, images)
+  -- Move the comments of figures in front of the figure
+  while true do
+    local first, last, id = icml:find('%s*<Br />%s*<!%-%-idmlr%-figure%-(%d+)%-%->')
+    if not first then
+      break
+    end
+    local head, figure = icml:sub(1, first - 1):match('^(.*)(<ParagraphStyleRange[^>]-[/ ]Figure"[^>]*>.*)$')
+    icml = (head or icml:sub(1, first - 1)) ..
+      (head and '<!--idmlr-image-' .. id .. '-->' .. figure or '') .. icml:sub(last + 1)
+  end
+
   local out, position = {}, 1
   while true do
-    local first, last, id = icml:find('[ \t]*<!%-%-idmlr%-image%-(%d+)%-%->[ \t]*\n?', position)
+    local first, last, id = icml:find('<!%-%-idmlr%-image%-(%d+)%-%->', position)
     if not first then
       break
     end
     table.insert(out, (icml:sub(position, first - 1)))
     position = last + 1
 
-    -- The paragraph break after a comment that is a block
-    local _, br = icml:find('^%s*<Br />[ \t]*\n?', position)
-    position = br and br + 1 or position
-
     local image = images[tonumber(id)]
     local following = icml:find('<!--idmlr-image-', position, true) or #icml + 1
     local frame = icml:find('<Rectangle%s', position)
     local close = frame and icml:find('</Properties>', frame, true)
     if image and close and close < following then
-      table.insert(out, (icml:sub(position, close - 1)))
+      local before = icml:sub(position, close - 1)
+      if image.align and image.in_paragraph then
+        -- The start of the paragraph is before the comment
+        local done = table.concat(out)
+        local head, tag, tail = done:match('^(.*)(<ParagraphStyleRange[^>]*>)(.*)$')
+        if tag then
+          out = { head, add_attribute(tag, 'Justification', image.align), tail }
+        end
+      elseif image.align then
+        before = before:gsub('<ParagraphStyleRange[^>]*>', function(tag)
+          return add_attribute(tag, 'Justification', image.align)
+        end, 1)
+      end
+      table.insert(out, before)
       if image.percent then
         table.insert(out, '<Label><KeyValuePair Key="idmlr-width" Value="' .. image.percent .. '%" /></Label>')
       end
@@ -519,6 +561,17 @@ local function fix_images(icml, images)
           'PropertyPath="$ID/" /></Properties></ObjectExportOption>')
       end
       position = close + #'</Properties>'
+
+      -- The caption, if it is the next paragraph
+      local start, finish = icml:find('<ParagraphStyleRange[^>]*>', position)
+      if image.align and not image.in_paragraph and start and start < following then
+        local tag = icml:sub(start, finish)
+        if tag:find('[/ ]Caption"') then
+          table.insert(out, (icml:sub(position, start - 1)))
+          table.insert(out, add_attribute(tag, 'Justification', image.align))
+          position = finish + 1
+        end
+      end
     end
   end
   table.insert(out, icml:sub(position))

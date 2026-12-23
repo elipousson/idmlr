@@ -61,6 +61,10 @@
   `custom-style` of cells. It can also use the names in the YAML file.
 * The pandoc writer keeps the alt text of images and supports widths in percent, and
   `idml_set_story()` makes images fit the text frames (`fit_images`).
+* `icml_document()` is an R Markdown output format that uses the pandoc writer, with
+  plots that keep their size, caption, alt text, alignment, and object style.
+* The `image_dpi` of `idml_set_story()` is for plots and other images without a
+  resolution in the file. The pandoc writer supports `fig-align` and `fig-alt`.
 * `idml_set_story()` maps and imports object styles, such as those from pandoc's
   `object-style` for images. With the simple names, image frames have the object
   styles `Figure Image` and `Inline Image`.

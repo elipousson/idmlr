@@ -57,8 +57,8 @@
 #'
 #' @section The pandoc writer:
 #' pandoc's ICML writer does not support merged cells, more than one header row,
-#' footer rows, a `custom-style` for a cell, alt text, or a width of images in
-#' percent. This package has a writer for
+#' footer rows, a `custom-style` for a cell, or alt text, alignment, or a
+#' width in percent for images. This package has a writer for
 #' pandoc that does. It is the file
 #' `system.file("pandoc/icml-styles.lua", package = "idmlr")`:
 #'
@@ -69,8 +69,8 @@
 #' It writes the simple names (see above), with the cell style `"TableFooter"` for
 #' footer rows, so `pandoc_names` makes no difference. Put
 #' `idml-pandoc-names: standard` in the metadata of the document to get the same
-#' ICML as from pandoc. The writer has not been set up for Quarto: use
-#' `format: icml` with `pandoc_names = "simple"`.
+#' ICML as from pandoc. [icml_document()] uses the writer for R Markdown. It has not
+#' been set up for Quarto: use `format: icml` with `pandoc_names = "simple"`.
 #'
 #' The writer can also use the names of a template, with a file as described in
 #' "Styles of a template with other names", for example to place the ICML in
@@ -138,6 +138,14 @@
 #' one are made smaller to fit. Smaller images are not changed. Indents of
 #' paragraphs and the width of table cells are not taken into account.
 #'
+#' Some programs write PNG and JPEG files without a resolution, such as R's default
+#' PNG device on macOS, which Quarto uses for plots. pandoc uses 72 pixels per inch
+#' for those, which is too large for most plots: set `image_dpi` to the resolution of
+#' the plots (96 is the default in Quarto). It is not used for images with another
+#' size in the ICML, from the file or from a `width`. PDF and SVG files always have
+#' the right size, so they are better for plots: `fig-format: pdf` in Quarto, or
+#' [icml_document()] for R Markdown.
+#'
 #' With pandoc 3.9.0.1 or later, `![](map.png){object-style="Photo"}` gives the frame of
 #' an image the object style `"Photo"`. Object styles are mapped and imported like
 #' other styles. The size of the frame does not come from the object style.
@@ -152,7 +160,9 @@
 #' - The alt text of an image is in its Object Export Options in InDesign. For a
 #'   figure, where the text in the brackets is the caption, use
 #'   `![Caption](map.png){alt="Alt text"}`. A figure without it has no alt text, so
-#'   the caption is not read twice.
+#'   the caption is not read twice. `fig-alt` works too.
+#' - `![Caption](map.png){fig-align="center"}` aligns the paragraphs with the image
+#'   and the caption. The values are `left`, `center`, and `right`.
 #'
 #' @section What is not handled:
 #' Only one story of the
@@ -178,6 +188,9 @@
 #'   file if that is a different one.
 #' @param fit_images Whether to make images that are larger than the text frames
 #'   smaller (see "Images").
+#' @param image_dpi The resolution of PNG and JPEG images that do not have one in the
+#'   file, for example the `dpi` of plots from R (see "Images"). `NULL` (default)
+#'   for 72, as in pandoc.
 #' @param pandoc_names The names to use for styles of content from pandoc:
 #'   `"standard"` (default) keeps the names that pandoc's ICML writer gives them,
 #'   and `"simple"` changes them (see "Simpler style names"). Use the same as in
@@ -219,6 +232,7 @@ idml_set_story <- function(idml,
                            override_map = NULL,
                            image_dir = NULL,
                            fit_images = TRUE,
+                           image_dpi = NULL,
                            pandoc_names = c("standard", "simple"),
                            error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
@@ -236,6 +250,7 @@ idml_set_story <- function(idml,
   check_style_map(style_map, error_call = error_call)
   check_string(image_dir, allow_null = TRUE, call = error_call)
   check_bool(fit_images, call = error_call)
+  check_number_decimal(image_dpi, min = 1, allow_null = TRUE, allow_infinite = FALSE, call = error_call)
   if (!is.null(image_dir) && !dir.exists(image_dir)) {
     cli_abort("{.arg image_dir} must be an existing folder.", call = error_call)
   }
@@ -269,6 +284,7 @@ idml_set_story <- function(idml,
   }
 
   resolve_content_links(new_doc, image_dir %||% content@path)
+  apply_image_dpi(new_doc, image_dpi)
   fit_content_images(new_doc, story_text_size(idml, story), fit = fit_images)
 
   map_overrides(new_doc, override_map, error_call)
