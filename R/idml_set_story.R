@@ -49,7 +49,7 @@
 #' - As the `style_map`, with ICML from `pandoc -t icml` or from Quarto's
 #'   `format: icml`. Styles in the file that the content does not have are
 #'   skipped, but it is an error if the content has a style and `idml` lacks the
-#'   style to use instead.
+#'   style to use instead. [idml_check_content()] shows both.
 #' - With the pandoc writer in this package, which writes the ICML with the style
 #'   names of the template, so `style_map` is not needed. The writer is the file
 #'   `system.file("quarto/_extensions/idml/icml-styles.lua", package = "idmlr")`:
@@ -110,7 +110,8 @@
 #'   with `idml-styles` (see "Style names from pandoc and Quarto"). Reading a
 #'   file needs the yaml12 package.
 #' @returns A new `idml` object.
-#' @seealso [read_icml()], [idml_import_styles()], [idml_get_stories()]
+#' @seealso [idml_check_content()], [read_icml()], [idml_import_styles()],
+#'   [idml_get_stories()]
 #' @examples
 #' idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "idmlr"))
 #'
@@ -155,17 +156,7 @@ idml_set_story <- function(idml,
       call = error_call
     )
   }
-  check_character(style_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
-  style_map_file <- NULL
-  if (length(style_map) > 0 && !is_named(style_map)) {
-    if (!is_string(style_map) || !file.exists(style_map)) {
-      cli_abort(
-        "{.arg style_map} must be a named character vector or the path to an existing YAML file.",
-        call = error_call
-      )
-    }
-    style_map_file <- style_map
-  }
+  check_style_map(style_map, error_call = error_call)
 
   if (is_string(content)) {
     content <- read_icml(content, error_call = error_call)
@@ -182,8 +173,8 @@ idml_set_story <- function(idml,
     cli_abort("Can't find the story {.val {story}} in {.arg idml}.", call = error_call)
   }
 
-  if (!is.null(style_map_file)) {
-    style_map <- read_style_map(style_map_file, content, error_call = error_call)
+  if (is_style_map_file(style_map)) {
+    style_map <- read_style_map(style_map, content, error_call = error_call)
   }
 
   new_doc <- xml2::read_xml(as.character(content_doc))
@@ -198,10 +189,7 @@ idml_set_story <- function(idml,
   }
 
   # Styles the content needs
-  used <- unique(unlist(lapply(names(style_ref_attrs), function(attr) {
-    xml2::xml_attr(xml2::xml_find_all(new_doc, sprintf("//*[@%s]", attr)), attr)
-  })))
-  used <- used[!is.na(used) & !grepl("$ID/", used, fixed = TRUE)]
+  used <- applied_styles(new_doc)$self
   defined <- idml_get_styles(idml, type = c("paragraph", "character", "table", "cell"), error_call = error_call)$self
   missing <- setdiff(used, defined)
 
@@ -294,12 +282,74 @@ find_story_part <- function(idml, story) {
   names(parts)[match(story, selves)]
 }
 
+#' The styles applied in a story, with how often, without built-in styles
+#' @noRd
+applied_styles <- function(doc) {
+  applied <- lapply(names(style_ref_attrs), function(attr) {
+    self <- xml2::xml_attr(xml2::xml_find_all(doc, sprintf("//*[@%s]", attr)), attr)
+    self <- self[!grepl("$ID/", self, fixed = TRUE)]
+    count <- table(factor(self, levels = unique(self)))
+    data.frame(
+      style_type = rep(names(style_types)[style_types == style_ref_attrs[[attr]]], length(count)),
+      self = unique(self),
+      count = as.integer(count),
+      stringsAsFactors = FALSE
+    )
+  })
+
+  vctrs::vec_rbind(!!!applied)
+}
+
+style_types <- c(
+  paragraph = "ParagraphStyle", character = "CharacterStyle",
+  table = "TableStyle", cell = "CellStyle"
+)
+
+#' Check that a style map is a named vector or an existing file
+#' @noRd
+check_style_map <- function(style_map, error_call) {
+  check_character(style_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
+  if (length(style_map) == 0 || is_named(style_map)) {
+    return(invisible())
+  }
+  if (!is_string(style_map) || !file.exists(style_map)) {
+    cli_abort(
+      "{.arg style_map} must be a named character vector or the path to an existing YAML file.",
+      call = error_call
+    )
+  }
+}
+
+#' @noRd
+is_style_map_file <- function(style_map) {
+  length(style_map) > 0 && !is_named(style_map)
+}
+
 #' Read the `idml-styles` of a YAML file as a style map of selves
 #'
 #' The file is shared by the documents for a template, so styles that `content`
-#' does not have are left out.
+#' does not use are left out.
 #' @noRd
 read_style_map <- function(file, content, error_call) {
+  styles <- read_style_file(file, error_call = error_call)
+  used <- applied_styles(content@contents[["Stories"]][[1]])$self
+
+  map <- character()
+  for (i in seq_len(nrow(styles))) {
+    map[intersect(c(styles$from[[i]], styles$from_encoded[[i]]), used)] <- styles$to[[i]]
+  }
+
+  map
+}
+
+#' Read the `idml-styles` of a YAML file
+#'
+#' The `:` between a group and a style is encoded in the `self` of a style, but
+#' not by pandoc, so there are two forms of `from`.
+#' @returns A data frame with `style_type` and the selves `from`,
+#'   `from_encoded`, and `to`.
+#' @noRd
+read_style_file <- function(file, error_call) {
   check_installed("yaml12", reason = "to read `style_map` from a file.", call = error_call)
 
   styles <- try_fetch(
@@ -310,24 +360,19 @@ read_style_map <- function(file, content, error_call) {
   )
 
   styles <- if (is.list(styles)) styles[["idml-styles"]]
-  types <- c(
-    paragraph = "ParagraphStyle", character = "CharacterStyle",
-    table = "TableStyle", cell = "CellStyle"
-  )
-  if (!is.list(styles) || !is_named(styles) || !all(names(styles) %in% names(types))) {
+  if (!is.list(styles) || !is_named(styles) || !all(names(styles) %in% names(style_types))) {
     cli_abort(
       c(
         "{.file {basename(file)}} must have {.field idml-styles} with style names by type.",
-        "i" = "The types are {.or {.field {names(types)}}}."
+        "i" = "The types are {.or {.field {names(style_types)}}}."
       ),
       call = error_call
     )
   }
 
-  defined <- idml_get_styles(content, type = names(types), error_call = error_call)$self
   encode <- function(name) gsub(":", "%3a", name, fixed = TRUE)
 
-  map <- character()
+  rows <- list()
   for (type in names(styles)) {
     names <- styles[[type]]
     valid <- is.list(names) && is_named(names) && all(vapply(
@@ -342,15 +387,18 @@ read_style_map <- function(file, content, error_call) {
       )
     }
 
-    for (from in names(names)) {
-      # pandoc reads the names as Markdown, where backticks keep them as they are
-      to <- sub("^`(.*)`$", "\\1", as.character(names[[from]]))
-      self <- intersect(paste0(types[[type]], "/", c(from, encode(from))), defined)
-      map[self] <- paste0(types[[type]], "/", encode(to))
-    }
+    # pandoc reads the names as Markdown, where backticks keep them as they are
+    to <- sub("^`(.*)`$", "\\1", vapply(names, as.character, character(1)))
+    rows[[type]] <- data.frame(
+      style_type = type,
+      from = paste0(style_types[[type]], "/", names(names)),
+      from_encoded = paste0(style_types[[type]], "/", encode(names(names))),
+      to = paste0(style_types[[type]], "/", encode(to)),
+      stringsAsFactors = FALSE
+    )
   }
 
-  map
+  vctrs::vec_rbind(!!!unname(rows))
 }
 
 #' Map names or selves of styles of the content to those of a document

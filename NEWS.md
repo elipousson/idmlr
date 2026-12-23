@@ -44,6 +44,8 @@
   template lacks, and hyperlinks. `overrides = "clear"` and `override_map`
   deal with the local formatting that pandoc adds (list restarts, superscript
   footnote markers).
+* `idml_check_content()` lists the styles that an ICML file uses, whether a
+  template has them, and which entries of a `style_map` are not used.
 * The `style_map` of `idml_set_story()` can be a YAML file that lists the styles
   of a template under `idml-styles`, to share between documents (needs the
   yaml12 package).

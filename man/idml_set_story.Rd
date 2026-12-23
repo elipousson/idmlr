@@ -99,7 +99,7 @@ group is \code{"Group:Style"}. There are two ways to use the file:
 \item As the \code{style_map}, with ICML from \verb{pandoc -t icml} or from Quarto's
 \code{format: icml}. Styles in the file that the content does not have are
 skipped, but it is an error if the content has a style and \code{idml} lacks the
-style to use instead.
+style to use instead. \code{\link[=idml_check_content]{idml_check_content()}} shows both.
 \item With the pandoc writer in this package, which writes the ICML with the style
 names of the template, so \code{style_map} is not needed. The writer is the file
 \code{system.file("quarto/_extensions/idml/icml-styles.lua", package = "idmlr")}:
@@ -176,5 +176,6 @@ story <- idml_get_stories(idml)$self[[1]]
 idml_get_paragraphs(idml_set_story(idml, story, icml))
 }
 \seealso{
-\code{\link[=read_icml]{read_icml()}}, \code{\link[=idml_import_styles]{idml_import_styles()}}, \code{\link[=idml_get_stories]{idml_get_stories()}}
+\code{\link[=idml_check_content]{idml_check_content()}}, \code{\link[=read_icml]{read_icml()}}, \code{\link[=idml_import_styles]{idml_import_styles()}},
+\code{\link[=idml_get_stories]{idml_get_stories()}}
 }
