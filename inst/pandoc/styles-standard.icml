@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<?aid style="50" type="snippet" readerVersion="6.0" featureSet="513" product="8.0(370)" ?>
+<?aid SnippetType="InCopyInterchange"?>
+<Document DOMVersion="8.0" Self="pandoc_doc">
+  <RootCharacterStyleGroup Self="pandoc_character_styles">
+    <CharacterStyle Self="$ID/NormalCharacterStyle" Name="Default"/>
+    <CharacterStyle Self="CharacterStyle/" Name="">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Bold" Name="Bold" FontStyle="Bold">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Bold Code" Name="Bold Code" FontStyle="Bold">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Code</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Bold Italic" Name="Bold Italic" FontStyle="Bold Italic">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Bold</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Bold Link" Name="Bold Link" FontStyle="Bold">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Link</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Code" Name="Code">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+        <AppliedFont type="string">Courier New</AppliedFont>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Code Italic" Name="Code Italic" FontStyle="Italic">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Code</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Code Link" Name="Code Link">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Code</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Italic" Name="Italic" FontStyle="Italic">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Italic Link" Name="Italic Link" FontStyle="Italic">
+      <Properties>
+        <BasedOn type="object">CharacterStyle/Link</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Link" Name="Link">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/SmallCaps" Name="SmallCaps" Capitalization="SmallCaps">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Strikeout" Name="Strikeout" StrikeThru="true">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Subscript" Name="Subscript" Position="Subscript">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Superscript" Name="Superscript" Position="Superscript">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+    <CharacterStyle Self="CharacterStyle/Underline" Name="Underline">
+      <Properties>
+        <BasedOn type="object">$ID/NormalCharacterStyle</BasedOn>
+      </Properties>
+    </CharacterStyle>
+  </RootCharacterStyleGroup>
+  <RootParagraphStyleGroup Self="pandoc_paragraph_styles">
+    <ParagraphStyle Self="$ID/NormalParagraphStyle" Name="$ID/NormalParagraphStyle" SpaceBefore="6" SpaceAfter="6">
+      <Properties>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">10</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; Blockquote &gt; Paragraph" Name="Blockquote &gt; Blockquote &gt; Paragraph" LeftIndent="30">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Blockquote &gt; Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; BulList" Name="Blockquote &gt; BulList" LeftIndent="20">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; BulList &gt; first" Name="Blockquote &gt; BulList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Blockquote &gt; BulList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; NumList" Name="Blockquote &gt; NumList" LeftIndent="20">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; NumList &gt; first" Name="Blockquote &gt; NumList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Blockquote &gt; NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Blockquote &gt; Paragraph" Name="Blockquote &gt; Paragraph" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList" Name="BulList" BulletsAndNumberingListType="BulletList" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">10</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; BulList" Name="BulList &gt; BulList" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">20</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; BulList &gt; BulList" Name="BulList &gt; BulList &gt; BulList" LeftIndent="20">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList &gt; BulList</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">30</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; BulList &gt; BulList &gt; first" Name="BulList &gt; BulList &gt; BulList &gt; first" LeftIndent="20">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">30</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; BulList &gt; first" Name="BulList &gt; BulList &gt; first" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">20</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; NumList" Name="BulList &gt; NumList" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; NumList &gt; first" Name="BulList &gt; NumList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList &gt; NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; Paragraph" Name="BulList &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; first" Name="BulList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; first &gt; Paragraph" Name="BulList &gt; first &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList &gt; Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/BulList &gt; subParagraph &gt; Paragraph" Name="BulList &gt; subParagraph &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Paragraph</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">10</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Caption" Name="Caption" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/CodeBlock" Name="CodeBlock" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+        <AppliedFont type="string">Courier New</AppliedFont>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/DefListDef" Name="DefListDef" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/DefListTerm" Name="DefListTerm" LeftIndent="0" BulletsAndNumberingListType="BulletList" FontStyle="Bold">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Figure" Name="Figure" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Footnote &gt; Paragraph" Name="Footnote &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header1" Name="Header1" LeftIndent="0" PointSize="36">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header2" Name="Header2" LeftIndent="0" PointSize="30">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header3" Name="Header3" LeftIndent="0" PointSize="24">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header4" Name="Header4" LeftIndent="0" PointSize="18">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header5" Name="Header5" LeftIndent="0" PointSize="14">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Header6" Name="Header6" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList" Name="NumList" NumberingExpression="^#.^t" NumberingLevel="1" BulletsAndNumberingListType="NumberedList" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; BulList" Name="NumList &gt; BulList" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/BulList</BasedOn>
+        <TabList type="list">
+          <ListItem type="record">
+            <Alignment type="enumeration">LeftAlign</Alignment>
+            <AlignmentCharacter type="string">.</AlignmentCharacter>
+            <Leader type="string"/>
+            <Position type="unit">20</Position>
+          </ListItem>
+        </TabList>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; BulList &gt; first" Name="NumList &gt; BulList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList &gt; BulList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; NumList" Name="NumList &gt; NumList" NumberingLevel="2" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; NumList &gt; first" Name="NumList &gt; NumList &gt; first" NumberingLevel="2" LeftIndent="10">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; Paragraph" Name="NumList &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; first" Name="NumList &gt; first">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; first &gt; Paragraph" Name="NumList &gt; first &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/NumList &gt; Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/NumList &gt; subParagraph &gt; Paragraph" Name="NumList &gt; subParagraph &gt; Paragraph" NumberingExpression="^#.^t" NumberingLevel="1">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/Paragraph</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Paragraph" Name="Paragraph" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TableCaption" Name="TableCaption" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar" Name="TablePar" LeftIndent="0">
+      <Properties>
+        <BasedOn type="object">$ID/NormalParagraphStyle</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; CenterAlign" Name="TablePar &gt; CenterAlign" Justification="CenterAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; LeftAlign" Name="TablePar &gt; LeftAlign" Justification="LeftAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; Paragraph" Name="TablePar &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; RightAlign" Name="TablePar &gt; RightAlign" Justification="RightAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; TableHeader" Name="TablePar &gt; TableHeader" FontStyle="Bold">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; TableHeader &gt; CenterAlign" Name="TablePar &gt; TableHeader &gt; CenterAlign" Justification="CenterAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar &gt; TableHeader</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; TableHeader &gt; LeftAlign" Name="TablePar &gt; TableHeader &gt; LeftAlign" Justification="LeftAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar &gt; TableHeader</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; TableHeader &gt; Paragraph" Name="TablePar &gt; TableHeader &gt; Paragraph">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar &gt; TableHeader</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/TablePar &gt; TableHeader &gt; RightAlign" Name="TablePar &gt; TableHeader &gt; RightAlign" Justification="RightAlign">
+      <Properties>
+        <BasedOn type="object">ParagraphStyle/TablePar &gt; TableHeader</BasedOn>
+      </Properties>
+    </ParagraphStyle>
+  </RootParagraphStyleGroup>
+  <RootTableStyleGroup Self="pandoc_table_styles">
+    <TableStyle Self="TableStyle/Table" Name="Table"/>
+  </RootTableStyleGroup>
+  <RootCellStyleGroup Self="pandoc_cell_styles">
+    <CellStyle Self="CellStyle/Cell" AppliedParagraphStyle="ParagraphStyle/$ID/[No paragraph style]" Name="Cell"/>
+  </RootCellStyleGroup>
+  <Story Self="pandoc_story" TrackChanges="false" StoryTitle="" AppliedTOCStyle="n" AppliedNamedGrid="n"/>
+</Document>

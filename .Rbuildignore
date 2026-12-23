@@ -11,3 +11,4 @@
 ^inst/indd$
 ^TODO\.md$
 ^HANDOFF\.md$
+^data-raw$

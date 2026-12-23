@@ -2,6 +2,7 @@
 
 export(idml)
 export(idml_add_pages)
+export(idml_add_pandoc_styles)
 export(idml_add_styles)
 export(idml_add_text_frame)
 export(idml_check_content)

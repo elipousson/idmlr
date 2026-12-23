@@ -31,8 +31,58 @@
 #' pandoc names the styles itself (`"Header1"`, `"BulList > first"`), and the
 #' `custom-style` of a div only goes in front of them: a paragraph in
 #' `::: {custom-style="Body Text"}` has the style `"Body Text > Paragraph"`.
-#' List the styles of the template to use instead in a YAML file, which can be
-#' shared by all documents for the template:
+#'
+#' The simplest way to use them is a template with styles of the same names, which
+#' then works like a reference document for Word: the look of the styles comes
+#' from the template. [idml_add_pandoc_styles()] adds them to a template.
+#'
+#' @section Simpler style names:
+#' pandoc's ICML writer has more styles than InDesign needs. With
+#' `pandoc_names = "simple"`, these are changed before `style_map` is applied, so
+#' use the simple names in `style_map`:
+#'
+#' - The first item of a list has the same style as the others: `"BulList"`, not
+#'   `"BulList > first"`. For space around a list but not between its items, set
+#'   the space between paragraphs with the same style in InDesign (CC 2019 or
+#'   later). `"NumList > beginsWith-3"` is `"NumList"`. The numbers do not change.
+#' - Text in tables has the style `"TablePar"` or `"TableHeader"`, with the
+#'   alignment as local formatting, in place of
+#'   `"TablePar > TableHeader > RightAlign"` and so on. Cells in the header row
+#'   have the cell style `"TableHeader"`, and others `"Cell"`.
+#'
+#' `overrides = "clear"` also removes the alignment.
+#'
+#' @section The pandoc writer:
+#' pandoc's ICML writer does not support merged cells, more than one header row,
+#' footer rows, or a `custom-style` for a cell. This package has a writer for
+#' pandoc that does. It is the file
+#' `system.file("pandoc/icml-styles.lua", package = "idmlr")`:
+#'
+#' ```sh
+#' pandoc -s -t icml-styles.lua doc.md -o doc.icml
+#' ```
+#'
+#' It writes the simple names (see above), with the cell style `"TableFooter"` for
+#' footer rows, so `pandoc_names` makes no difference. Put
+#' `idml-pandoc-names: standard` in the metadata of the document to get the same
+#' ICML as from pandoc. The writer has not been set up for Quarto: use
+#' `format: icml` with `pandoc_names = "simple"`.
+#'
+#' The writer can also use the names of a template, with a file as described in
+#' "Styles of a template with other names", for example to place the ICML in
+#' InDesign directly:
+#'
+#' ```sh
+#' pandoc -s -t icml-styles.lua --metadata-file styles.yml doc.md -o doc.icml
+#' ```
+#'
+#' pandoc reads the names as Markdown, so for the writer, put a name with
+#' characters that mean something in Markdown in backticks
+#' (`` "`Note -- small`" ``). `style_map` removes the backticks.
+#'
+#' @section Styles of a template with other names:
+#' For a template with other names, list the styles to use instead in a YAML file,
+#' which can be shared by all documents for the template:
 #'
 #' ```yaml
 #' idml-styles:
@@ -44,30 +94,11 @@
 #' ```
 #'
 #' The keys are `paragraph`, `character`, `table`, and `cell`. A style in a style
-#' group is `"Group:Style"`. There are two ways to use the file:
-#'
-#' - As the `style_map`, with ICML from `pandoc -t icml` or from Quarto's
-#'   `format: icml`. Styles in the file that the content does not have are
-#'   skipped, but it is an error if the content has a style and `idml` lacks the
-#'   style to use instead. [idml_check_content()] shows both.
-#' - With the pandoc writer in this package, which writes the ICML with the style
-#'   names of the template, so `style_map` is not needed. The writer is the file
-#'   `system.file("quarto/_extensions/idml/icml-styles.lua", package = "idmlr")`:
-#'
-#'   ```sh
-#'   pandoc -s -t icml-styles.lua --metadata-file styles.yml doc.md -o doc.icml
-#'   ```
-#'
-#' pandoc reads the names as Markdown, so for the writer, put a name with
-#' characters that mean something in Markdown in backticks
-#' (`` "`Note -- small`" ``). `style_map` removes the backticks.
-#'
-#' The writer can also be used as a Quarto format, which is **experimental**: it
-#' depends on how Quarto calls custom writers, which we have not found
-#' documented, and has only been tested with Quarto 1.11.9. Copy the folder
-#' `system.file("quarto/_extensions", package = "idmlr")` next to the document
-#' and use `format: idml-icml`, with `idml-styles` in the metadata. With Quarto,
-#' prefer `format: icml` and a file as the `style_map`.
+#' group is `"Group:Style"`. Use the file as the `style_map`, with ICML from
+#' `pandoc -t icml` or from Quarto's `format: icml`. Styles in the file that the
+#' content does not have are skipped, but it is an error if the content has a
+#' style and `idml` lacks the style to use instead. [idml_check_content()] shows
+#' both.
 #'
 #' @section Local formatting (overrides):
 #' ICML from pandoc has formatting applied directly to text on top of the
@@ -114,14 +145,18 @@
 #'   value (`"Position=Superscript"`) to a paragraph or character style.
 #' @param style_map A named character vector that maps styles of the content
 #'   (the names) to styles of `idml` (the values), or the path to a YAML file
-#'   with `idml-styles` (see "Style names from pandoc and Quarto"). Reading a
+#'   with `idml-styles` (see "Styles of a template with other names"). Reading a
 #'   file needs the yaml12 package.
 #' @param image_dir The folder that links to images in `content` are relative to.
 #'   Defaults to the folder of the ICML file. Set it to the folder of the Markdown
 #'   file if that is a different one.
+#' @param pandoc_names The names to use for styles of content from pandoc:
+#'   `"standard"` (default) keeps the names that pandoc's ICML writer gives them,
+#'   and `"simple"` changes them (see "Simpler style names"). Use the same as in
+#'   [idml_add_pandoc_styles()].
 #' @returns A new `idml` object.
-#' @seealso [idml_copy_links()], [idml_check_content()], [read_icml()], [idml_import_styles()],
-#'   [idml_get_stories()]
+#' @seealso [idml_add_pandoc_styles()], [idml_check_content()],
+#'   [idml_copy_links()], [read_icml()], [idml_import_styles()], [idml_get_stories()]
 #' @examples
 #' idml <- read_idml(system.file("idml/letter_portrait_standard.idml", package = "idmlr"))
 #'
@@ -155,11 +190,13 @@ idml_set_story <- function(idml,
                            overrides = c("keep", "clear"),
                            override_map = NULL,
                            image_dir = NULL,
+                           pandoc_names = c("standard", "simple"),
                            error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
   check_string(story, call = error_call)
   styles <- arg_match(styles, error_call = error_call)
   overrides <- arg_match(overrides, error_call = error_call)
+  pandoc_names <- arg_match(pandoc_names, error_call = error_call)
   check_character(override_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
   if (length(override_map) > 0 && (!is_named(override_map) || !all(grepl("^[A-Za-z]+=.+$", names(override_map))))) {
     cli_abort(
@@ -178,10 +215,13 @@ idml_set_story <- function(idml,
   }
   validate_idml(content, error_call = error_call)
 
-  content_doc <- content@contents[["Stories"]][[1]]
-  if (is.null(content_doc)) {
+  if (is.null(content@contents[["Stories"]][[1]])) {
     cli_abort("{.arg content} has no story.", call = error_call)
   }
+  if (pandoc_names == "simple") {
+    content <- simplify_pandoc_content(content)
+  }
+  content_doc <- content@contents[["Stories"]][[1]]
 
   part <- find_story_part(idml, story)
   if (is.na(part)) {

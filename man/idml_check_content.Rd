@@ -4,7 +4,13 @@
 \alias{idml_check_content}
 \title{Check the styles of content against a template}
 \usage{
-idml_check_content(idml, content, style_map = NULL, error_call = caller_env())
+idml_check_content(
+  idml,
+  content,
+  style_map = NULL,
+  pandoc_names = c("standard", "simple"),
+  error_call = caller_env()
+)
 }
 \arguments{
 \item{idml}{An \code{idml} object: the template.}
@@ -14,8 +20,13 @@ file.}
 
 \item{style_map}{A named character vector that maps styles of the content
 (the names) to styles of \code{idml} (the values), or the path to a YAML file
-with \code{idml-styles} (see "Style names from pandoc and Quarto"). Reading a
+with \code{idml-styles} (see "Styles of a template with other names"). Reading a
 file needs the yaml12 package.}
+
+\item{pandoc_names}{The names to use for styles of content from pandoc:
+\code{"standard"} (default) keeps the names that pandoc's ICML writer gives them,
+and \code{"simple"} changes them (see "Simpler style names"). Use the same as in
+\code{\link[=idml_add_pandoc_styles]{idml_add_pandoc_styles()}}.}
 
 \item{error_call}{The execution environment of a currently
 running function, e.g. \code{caller_env()}. The function will be

@@ -60,9 +60,11 @@
 idml_check_content <- function(idml,
                                content,
                                style_map = NULL,
+                               pandoc_names = c("standard", "simple"),
                                error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
   check_style_map(style_map, error_call = error_call)
+  pandoc_names <- arg_match(pandoc_names, error_call = error_call)
 
   if (is_string(content)) {
     content <- read_icml(content, error_call = error_call)
@@ -72,6 +74,11 @@ idml_check_content <- function(idml,
   story <- content@contents[["Stories"]][[1]]
   if (is.null(story)) {
     cli_abort("{.arg content} has no story.", call = error_call)
+  }
+
+  if (pandoc_names == "simple") {
+    content <- simplify_pandoc_content(content)
+    story <- content@contents[["Stories"]][[1]]
   }
 
   used <- applied_styles(story)

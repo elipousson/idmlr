@@ -54,10 +54,14 @@
 * The `style_map` of `idml_set_story()` can be a YAML file that lists the styles
   of a template under `idml-styles`, to share between documents (needs the
   yaml12 package).
-* A pandoc writer (`icml-styles.lua`) uses the same file to write ICML with the
-  style names of the template, so `idml_set_story()` needs no `style_map`. The
-  Quarto format that uses the writer (`idml-icml`) is experimental. See
-  `?idml_set_story`.
+* `idml_add_pandoc_styles()` adds the styles for content from pandoc to a template,
+  so it works like a reference document for Word, without a `style_map`.
+* A pandoc writer (`icml-styles.lua`) writes ICML with fewer styles (no
+  `BulList > first`), cell styles for header and footer rows, merged cells, and the
+  `custom-style` of cells. It can also use the names in the YAML file.
+* `pandoc_names` chooses between the simpler style names and those of pandoc's ICML
+  writer in `idml_add_pandoc_styles()`, `idml_set_story()`, and
+  `idml_check_content()`. See `?idml_set_story`.
 
 ## Known limits
 
