@@ -18,3 +18,11 @@ pandoc_image <- function(attrs = "", style = "Figure", env = parent.frame()) {
 alt_text <- function(frames) {
   xml2::xml_attr(xml2::xml_find_first(frames, "./ObjectExportOption"), "CustomAltText")
 }
+
+png_file <- function(env = parent.frame()) {
+  # 1 x 1 pixel
+  png <- "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082"
+  file <- withr::local_tempfile(fileext = ".png", .local_envir = env)
+  writeBin(as.raw(strtoi(substring(png, seq(1, nchar(png), 2), seq(2, nchar(png), 2)), 16L)), file)
+  normalizePath(file, winslash = "/")
+}

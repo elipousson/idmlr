@@ -1,0 +1,17 @@
+# Tested with Quarto 1.11.9
+title: IDML content
+author: Eli Pousson
+version: 0.1.0
+contributes:
+  formats:
+    icml:
+      output-ext: icml
+      # The last filter makes the complete ICML, so the template only prints it
+      template: body.icml
+      # Vector plots keep the size of fig-width and fig-height
+      fig-format: pdf
+      filters:
+        - path: floats.lua
+          at: post-quarto
+        - path: writer.lua
+          at: post-render

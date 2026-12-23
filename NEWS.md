@@ -61,6 +61,9 @@
   `custom-style` of cells. It can also use the names in the YAML file.
 * The pandoc writer keeps the alt text of images and supports widths in percent, and
   `idml_set_story()` makes images fit the text frames (`fit_images`).
+* `idml_use_quarto()` adds a format to a Quarto project (`format: idml-icml`) that
+  uses the pandoc writer. It also keeps the captions of cross-referenced figures and
+  tables, which Quarto's own `icml` format leaves out.
 * `icml_document()` is an R Markdown output format that uses the pandoc writer, with
   plots that keep their size, caption, alt text, alignment, and object style.
 * The `image_dpi` of `idml_set_story()` is for plots and other images without a

@@ -69,8 +69,9 @@
 #' It writes the simple names (see above), with the cell style `"TableFooter"` for
 #' footer rows, so `pandoc_names` makes no difference. Put
 #' `idml-pandoc-names: standard` in the metadata of the document to get the same
-#' ICML as from pandoc. [icml_document()] uses the writer for R Markdown. It has not
-#' been set up for Quarto: use `format: icml` with `pandoc_names = "simple"`.
+#' ICML as from pandoc. [icml_document()] uses the writer for R Markdown, and
+#' [idml_use_quarto()] adds a format that uses it to a Quarto project. With Quarto's
+#' own `format: icml`, use `pandoc_names = "simple"`.
 #'
 #' The writer can also use the names of a template, with a file as described in
 #' "Styles of a template with other names", for example to place the ICML in
@@ -144,7 +145,8 @@
 #' the plots (96 is the default in Quarto). It is not used for images with another
 #' size in the ICML, from the file or from a `width`. PDF and SVG files always have
 #' the right size, so they are better for plots: `fig-format: pdf` in Quarto, or
-#' [icml_document()] for R Markdown.
+#' the formats from [idml_use_quarto()] and [icml_document()], where it is the
+#' default.
 #'
 #' With pandoc 3.9.0.1 or later, `![](map.png){object-style="Photo"}` gives the frame of
 #' an image the object style `"Photo"`. Object styles are mapped and imported like

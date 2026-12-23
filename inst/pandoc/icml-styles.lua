@@ -700,6 +700,8 @@ function Writer(doc, opts)
   local icml = pandoc.write(doc, 'icml', opts)
   if simple then
     icml = fix_tables(fix_images(icml, images), tables)
+    -- From the Quarto format, for captions that are not of one image or table
+    icml = rename_styles(icml, 'ParagraphStyle', { ['idmlr-caption > Paragraph'] = 'Caption' }, true)
     icml = define_styles(simplify_styles(style_image_frames(name_figure_styles(icml))))
   end
 
