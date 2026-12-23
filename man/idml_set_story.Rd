@@ -27,7 +27,9 @@ file.}
 \code{idml}: \code{"import"} (default) or \code{"error"}.}
 
 \item{style_map}{A named character vector that maps styles of the content
-(the names) to styles of \code{idml} (the values).}
+(the names) to styles of \code{idml} (the values), or the path to a YAML file
+with \code{idml-styles} (see "Style names from pandoc and Quarto"). Reading a
+file needs the yaml12 package.}
 
 \item{overrides}{What to do with local formatting of the content: \code{"keep"}
 (default) or \code{"clear"}.}
@@ -73,6 +75,49 @@ by \code{styles}:
 Styles that exist in \code{idml} are never changed.
 \item \code{"error"}: it is an error if there are any.
 }
+}
+
+\section{Style names from pandoc and Quarto}{
+
+pandoc names the styles itself (\code{"Header1"}, \code{"BulList > first"}), and the
+\code{custom-style} of a div only goes in front of them: a paragraph in
+\verb{::: \{custom-style="Body Text"\}} has the style \code{"Body Text > Paragraph"}.
+List the styles of the template to use instead in a YAML file, which can be
+shared by all documents for the template:
+
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{idml-styles:
+  paragraph:
+    Header1: "Headings:Heading 1"
+    "Body Text > Paragraph": Body Text
+  character:
+    Bold: Strong
+}\if{html}{\out{</div>}}
+
+The keys are \code{paragraph}, \code{character}, \code{table}, and \code{cell}. A style in a style
+group is \code{"Group:Style"}. There are two ways to use the file:
+\itemize{
+\item As the \code{style_map}, with ICML from \verb{pandoc -t icml} or from Quarto's
+\code{format: icml}. Styles in the file that the content does not have are
+skipped, but it is an error if the content has a style and \code{idml} lacks the
+style to use instead.
+\item With the pandoc writer in this package, which writes the ICML with the style
+names of the template, so \code{style_map} is not needed. The writer is the file
+\code{system.file("quarto/_extensions/idml/icml-styles.lua", package = "idmlr")}:
+
+\if{html}{\out{<div class="sourceCode sh">}}\preformatted{pandoc -s -t icml-styles.lua --metadata-file styles.yml doc.md -o doc.icml
+}\if{html}{\out{</div>}}
+}
+
+pandoc reads the names as Markdown, so for the writer, put a name with
+characters that mean something in Markdown in backticks
+(\code{"`Note -- small`"}). \code{style_map} removes the backticks.
+
+The writer can also be used as a Quarto format, which is \strong{experimental}: it
+depends on how Quarto calls custom writers, which we have not found
+documented, and has only been tested with Quarto 1.11.9. Copy the folder
+\code{system.file("quarto/_extensions", package = "idmlr")} next to the document
+and use \code{format: idml-icml}, with \code{idml-styles} in the metadata. With Quarto,
+prefer \code{format: icml} and a file as the \code{style_map}.
 }
 
 \section{Local formatting (overrides)}{

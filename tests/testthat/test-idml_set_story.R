@@ -116,6 +116,52 @@ test_that("idml_set_story() maps styles of the content to the template", {
   )
 })
 
+test_that("style_map can be a YAML file", {
+  skip_if_not_installed("yaml12")
+  idml <- idml_add_styles(bundled_idml(), data.frame(
+    style_type = "paragraph", name = c("Heading 1", "Body -- text"), group = c("Heads", NA)
+  ))
+  story <- idml_get_stories(idml)$self[[1]]
+  file <- withr::local_tempfile(fileext = ".yml", lines = c(
+    "idml-styles:",
+    "  paragraph:",
+    "    Header1: 'Heads:Heading 1'",
+    "    Paragraph: '`Body -- text`'",
+    "    Header6: Not in the template",
+    "  character:",
+    "    Link: Italic"
+  ))
+
+  # Header6 is not in the content, so it does not matter that its style is missing
+  result <- idml_set_story(idml, story, icml_file(), style_map = file, styles = "error")
+  paragraphs <- idml_get_paragraphs(result, unit = "paragraph")
+  expect_equal(
+    paragraphs$paragraph_style,
+    paste0("ParagraphStyle/", c("Heads%3aHeading 1", "Body -- text", "Body -- text"))
+  )
+  expect_equal(idml_get_styles(result)$self, idml_get_styles(idml)$self)
+})
+
+test_that("a YAML file that can't be a style_map is an error", {
+  skip_if_not_installed("yaml12")
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  set_story <- function(...) {
+    file <- withr::local_tempfile(fileext = ".yml", lines = c(...))
+    idml_set_story(idml, story, icml_file(), style_map = file)
+  }
+
+  expect_error(set_story("a: ["), "as YAML")
+  expect_error(set_story("title: A"), "idml-styles")
+  expect_error(set_story("idml-styles: {paragraphs: {Header1: A}}"), "idml-styles")
+  expect_error(set_story("idml-styles: {paragraph: {Header1: [A, B]}}"), "one style name")
+  expect_error(set_story("idml-styles: {paragraph: {Header1: Nope}}"), "Can't find one")
+  expect_error(
+    idml_set_story(idml, story, icml_file(), style_map = "nope.yml"),
+    "existing YAML file"
+  )
+})
+
 test_that("idml_set_story() checks the story", {
   expect_error(idml_set_story(bundled_idml(), "nope", icml_file()), "Can't find the story")
 })

@@ -27,6 +27,48 @@
 #'   Styles that exist in `idml` are never changed.
 #' - `"error"`: it is an error if there are any.
 #'
+#' @section Style names from pandoc and Quarto:
+#' pandoc names the styles itself (`"Header1"`, `"BulList > first"`), and the
+#' `custom-style` of a div only goes in front of them: a paragraph in
+#' `::: {custom-style="Body Text"}` has the style `"Body Text > Paragraph"`.
+#' List the styles of the template to use instead in a YAML file, which can be
+#' shared by all documents for the template:
+#'
+#' ```yaml
+#' idml-styles:
+#'   paragraph:
+#'     Header1: "Headings:Heading 1"
+#'     "Body Text > Paragraph": Body Text
+#'   character:
+#'     Bold: Strong
+#' ```
+#'
+#' The keys are `paragraph`, `character`, `table`, and `cell`. A style in a style
+#' group is `"Group:Style"`. There are two ways to use the file:
+#'
+#' - As the `style_map`, with ICML from `pandoc -t icml` or from Quarto's
+#'   `format: icml`. Styles in the file that the content does not have are
+#'   skipped, but it is an error if the content has a style and `idml` lacks the
+#'   style to use instead.
+#' - With the pandoc writer in this package, which writes the ICML with the style
+#'   names of the template, so `style_map` is not needed. The writer is the file
+#'   `system.file("quarto/_extensions/idml/icml-styles.lua", package = "idmlr")`:
+#'
+#'   ```sh
+#'   pandoc -s -t icml-styles.lua --metadata-file styles.yml doc.md -o doc.icml
+#'   ```
+#'
+#' pandoc reads the names as Markdown, so for the writer, put a name with
+#' characters that mean something in Markdown in backticks
+#' (`` "`Note -- small`" ``). `style_map` removes the backticks.
+#'
+#' The writer can also be used as a Quarto format, which is **experimental**: it
+#' depends on how Quarto calls custom writers, which we have not found
+#' documented, and has only been tested with Quarto 1.11.9. Copy the folder
+#' `system.file("quarto/_extensions", package = "idmlr")` next to the document
+#' and use `format: idml-icml`, with `idml-styles` in the metadata. With Quarto,
+#' prefer `format: icml` and a file as the `style_map`.
+#'
 #' @section Local formatting (overrides):
 #' ICML from pandoc has formatting applied directly to text on top of the
 #' styles, which InDesign shows as overrides: for example `NumberingContinue`
@@ -64,7 +106,9 @@
 #' @param override_map A named character vector that maps an attribute and its
 #'   value (`"Position=Superscript"`) to a paragraph or character style.
 #' @param style_map A named character vector that maps styles of the content
-#'   (the names) to styles of `idml` (the values).
+#'   (the names) to styles of `idml` (the values), or the path to a YAML file
+#'   with `idml-styles` (see "Style names from pandoc and Quarto"). Reading a
+#'   file needs the yaml12 package.
 #' @returns A new `idml` object.
 #' @seealso [read_icml()], [idml_import_styles()], [idml_get_stories()]
 #' @examples
@@ -112,8 +156,15 @@ idml_set_story <- function(idml,
     )
   }
   check_character(style_map, allow_null = TRUE, allow_na = FALSE, call = error_call)
+  style_map_file <- NULL
   if (length(style_map) > 0 && !is_named(style_map)) {
-    cli_abort("{.arg style_map} must be a named character vector.", call = error_call)
+    if (!is_string(style_map) || !file.exists(style_map)) {
+      cli_abort(
+        "{.arg style_map} must be a named character vector or the path to an existing YAML file.",
+        call = error_call
+      )
+    }
+    style_map_file <- style_map
   }
 
   if (is_string(content)) {
@@ -129,6 +180,10 @@ idml_set_story <- function(idml,
   part <- find_story_part(idml, story)
   if (is.na(part)) {
     cli_abort("Can't find the story {.val {story}} in {.arg idml}.", call = error_call)
+  }
+
+  if (!is.null(style_map_file)) {
+    style_map <- read_style_map(style_map_file, content, error_call = error_call)
   }
 
   new_doc <- xml2::read_xml(as.character(content_doc))
@@ -237,6 +292,65 @@ find_story_part <- function(idml, story) {
   )
 
   names(parts)[match(story, selves)]
+}
+
+#' Read the `idml-styles` of a YAML file as a style map of selves
+#'
+#' The file is shared by the documents for a template, so styles that `content`
+#' does not have are left out.
+#' @noRd
+read_style_map <- function(file, content, error_call) {
+  check_installed("yaml12", reason = "to read `style_map` from a file.", call = error_call)
+
+  styles <- try_fetch(
+    yaml12::read_yaml(file),
+    error = function(cnd) {
+      cli_abort("Can't read {.file {basename(file)}} as YAML.", parent = cnd, call = error_call)
+    }
+  )
+
+  styles <- if (is.list(styles)) styles[["idml-styles"]]
+  types <- c(
+    paragraph = "ParagraphStyle", character = "CharacterStyle",
+    table = "TableStyle", cell = "CellStyle"
+  )
+  if (!is.list(styles) || !is_named(styles) || !all(names(styles) %in% names(types))) {
+    cli_abort(
+      c(
+        "{.file {basename(file)}} must have {.field idml-styles} with style names by type.",
+        "i" = "The types are {.or {.field {names(types)}}}."
+      ),
+      call = error_call
+    )
+  }
+
+  defined <- idml_get_styles(content, type = names(types), error_call = error_call)$self
+  encode <- function(name) gsub(":", "%3a", name, fixed = TRUE)
+
+  map <- character()
+  for (type in names(styles)) {
+    names <- styles[[type]]
+    valid <- is.list(names) && is_named(names) && all(vapply(
+      names,
+      function(name) (is_string(name) && nzchar(name)) || (is.numeric(name) && length(name) == 1),
+      logical(1)
+    ))
+    if (!valid) {
+      cli_abort(
+        "{.field {type}} in {.file {basename(file)}} must have one style name for each style.",
+        call = error_call
+      )
+    }
+
+    for (from in names(names)) {
+      # pandoc reads the names as Markdown, where backticks keep them as they are
+      to <- sub("^`(.*)`$", "\\1", as.character(names[[from]]))
+      self <- intersect(paste0(types[[type]], "/", c(from, encode(from))), defined)
+      map[self] <- paste0(types[[type]], "/", encode(to))
+    }
+  }
+
+  map
 }
 
 #' Map names or selves of styles of the content to those of a document
