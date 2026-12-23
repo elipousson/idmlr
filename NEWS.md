@@ -38,7 +38,9 @@
 * `read_icml()` reads an ICML file (`pandoc -t icml`) as an `idml` object in
   IDML form.
 * `idml_add_text_frame()` adds a text frame to a document page, with a new
-  story if you don't give one.
+  story if you don't give one. With several pages, or a story that is already on
+  a page, the text frames are threaded.
+* `idml_add_pages()` adds pages to the end of a document without facing pages.
 * `idml_set_story()` puts the content of an ICML file into a story of a
   template, with `style_map` to use the template's styles, import of styles the
   template lacks, and hyperlinks. `overrides = "clear"` and `override_map`
@@ -63,6 +65,6 @@
   files in InDesign. Pandoc's local overrides (list restarts, superscript
   footnote markers) are kept as overrides unless `overrides = "clear"`.
 * Only styles and story content can be changed. Pages and page items are
-  read-only apart from adding text frames.
+  read-only apart from adding pages and text frames.
 * `idml_import_styles()` does not copy parent pages, fonts, composite fonts, or
   XML tags and mappings.

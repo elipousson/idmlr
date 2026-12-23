@@ -73,11 +73,48 @@ test_that("idml_add_text_frame() takes bounds, style, and an unplaced story", {
   expect_equal(idml_get_page_items(placed)$parent_story[idml_get_page_items(placed)$source == "document"], story)
   expect_equal(nrow(idml_get_stories(placed)), nrow(idml_get_stories(result)))
 
-  # A story that is already in a frame
+  # A story that is in a frame on a parent page
   expect_error(
     idml_add_text_frame(bundled_idml(), page, story = idml_get_stories(bundled_idml())$self[[1]]),
-    "already in a text frame"
+    "not on a document page"
   )
+})
+
+test_that("idml_add_text_frame() threads the frames of a story", {
+  idml <- idml_add_pages(bundled_idml(), 2)
+  pages <- idml_get_pages(idml)
+  pages <- pages$self[pages$source == "document"]
+
+  result <- idml_add_text_frame(idml, pages)
+  frames <- idml_get_page_items(result, from = "document")
+  expect_equal(frames$page, pages)
+  expect_length(unique(frames$parent_story), 1)
+  expect_equal(frames$previous_text_frame, c(NA, frames$self[1:2]))
+  expect_equal(frames$next_text_frame, c(frames$self[2:3], NA))
+  expect_equal(nrow(idml_get_stories(result)), nrow(idml_get_stories(idml)) + 1)
+
+  # One page at a time is the same
+  story <- frames$parent_story[[1]]
+  steps <- idml_add_text_frame(idml, pages[[1]])
+  steps <- idml_add_text_frame(steps, pages[[2]], story = story)
+  before <- idml_get_page_items(steps, from = "document")
+  steps <- idml_add_text_frame(steps, pages[[3]], story = story)
+  threads <- c("page", "parent_story", "previous_text_frame", "next_text_frame")
+  expect_equal(idml_get_page_items(steps, from = "document")[threads], frames[threads])
+  expect_equal(before$next_text_frame, c(frames$self[[2]], NA))
+})
+
+test_that("frames on the same page can be threaded", {
+  idml <- bundled_idml()
+  page <- document_page(idml)
+  one <- idml_add_text_frame(idml, page, bounds = c(36, 36, 756, 300))
+  story <- idml_get_page_items(one, from = "document")$parent_story
+  two <- idml_add_text_frame(one, page, story = story, bounds = c(36, 312, 756, 576))
+
+  frames <- idml_get_page_items(two, from = "document")
+  expect_equal(frames$next_text_frame, c(frames$self[[2]], NA))
+  expect_equal(frames$previous_text_frame, c(NA, frames$self[[1]]))
+  expect_equal(idml_get_page_items(one, from = "document")$next_text_frame, NA_character_)
 })
 
 test_that("idml_add_text_frame() checks its arguments", {
@@ -86,6 +123,8 @@ test_that("idml_add_text_frame() checks its arguments", {
   parent <- idml_get_pages(idml)$self[idml_get_pages(idml)$source == "parent"][[1]]
 
   expect_error(idml_add_text_frame(idml, "nope"), "Can't find the document page")
+  expect_error(idml_add_text_frame(idml, c(page, page)), "different pages")
+  expect_error(idml_add_text_frame(idml, character()), "different pages")
   expect_error(idml_add_text_frame(idml, parent), "Can't find the document page")
   expect_error(idml_add_text_frame(idml, page, bounds = c(10, 10, 5, 50)), "four numbers")
   expect_error(idml_add_text_frame(idml, page, bounds = 1:3), "four numbers")

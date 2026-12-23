@@ -6,9 +6,17 @@
 #' [idml_set_story()], which fills a story with content.
 #'
 #' With `story = NULL`, a new empty story is added, and it is the last row of
-#' [idml_get_stories()]. With the `self` of a story, the frame shows that story;
-#' it can't already be in a text frame (the text frames of a story can't be
-#' threaded yet).
+#' [idml_get_stories()]. With the `self` of a story, the frame shows that story.
+#'
+#' @section Threaded text frames:
+#' If the story is already in text frames on document pages, the new frame is
+#' threaded after the last of them, so text that does not fit in those continues
+#' in the new one. With several pages, each gets a text frame, and the frames are
+#' threaded in the order of `page`. Use [idml_add_pages()] first if the document
+#' has too few pages. How many pages a text needs is only known when InDesign
+#' composes it: it marks text that does not fit as overset.
+#'
+#' @section Position and style:
 #'
 #' The frame is a new item of the spread, not an override of a parent page item
 #' (an override gets its own copy of the story in InDesign, and a link to the
@@ -17,9 +25,10 @@
 #' text frame of the page's parent page when it has one.
 #'
 #' @inheritParams idml_get_xml
-#' @param page The `self` of a document page (see [idml_get_pages()]).
-#' @param story `NULL` for a new story, or the `self` of a story that is not in
-#'   a text frame.
+#' @param page The `self` of one or more document pages (see
+#'   [idml_get_pages()]).
+#' @param story `NULL` for a new story, or the `self` of a story. The story can't
+#'   be one that is only in a text frame on a parent page or in an anchored one.
 #' @param bounds `NULL` for the area inside the margins, or four numbers `c(top,
 #'   left, bottom, right)` in points, measured from the top left corner of the
 #'   page like `GeometricBounds`.
@@ -29,7 +38,7 @@
 #' @param layer The `self` of a layer (see [idml_get_layers()]). Defaults to the
 #'   first layer.
 #' @returns A new `idml` object.
-#' @seealso [idml_set_story()], [idml_get_page_items()]
+#' @seealso [idml_add_pages()], [idml_set_story()], [idml_get_page_items()]
 #' @examples
 #' path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 #' idml <- read_idml(path)
@@ -39,6 +48,12 @@
 #' framed <- idml_add_text_frame(idml, page)
 #'
 #' idml_get_page_items(framed)
+#'
+#' # Three pages with threaded text frames
+#' longer <- idml_add_pages(idml, 2)
+#' pages <- idml_get_pages(longer)
+#' threaded <- idml_add_text_frame(longer, pages$self[pages$source == "document"])
+#' idml_get_page_items(threaded)[c("page_name", "previous_text_frame", "self", "next_text_frame")]
 #' @export
 idml_add_text_frame <- function(idml,
                                 page,
@@ -48,12 +63,29 @@ idml_add_text_frame <- function(idml,
                                 layer = NULL,
                                 error_call = caller_env()) {
   validate_idml(idml, error_call = error_call)
-  check_string(page, call = error_call)
+  check_character(page, allow_na = FALSE, call = error_call)
+  if (length(page) == 0 || anyDuplicated(page) > 0) {
+    cli_abort("{.arg page} must be one or more different pages.", call = error_call)
+  }
   check_string(story, allow_null = TRUE, call = error_call)
   check_string(object_style, allow_null = TRUE, call = error_call)
   check_string(layer, allow_null = TRUE, call = error_call)
   if (!is.null(bounds)) {
     check_numeric_bounds(bounds, error_call)
+  }
+
+  if (length(page) > 1) {
+    for (one in page) {
+      idml <- idml_add_text_frame(
+        idml, one, story,
+        bounds = bounds, object_style = object_style, layer = layer, error_call = error_call
+      )
+      if (is.null(story)) {
+        stories <- idml_get_stories(idml, error_call = error_call)
+        story <- stories$self[[nrow(stories)]]
+      }
+    }
+    return(idml)
   }
 
   # The page and its spread
@@ -118,6 +150,7 @@ idml_add_text_frame <- function(idml,
     if (inherits(part, "xml_document")) xml2::xml_text(xml2::xml_find_all(part, "//@Self"))
   })))
 
+  previous <- NULL
   if (is.null(story)) {
     idml <- add_empty_story(idml, ids, error_call)
     story <- ids$story
@@ -126,13 +159,16 @@ idml_add_text_frame <- function(idml,
     if (!story %in% stories$self) {
       cli_abort("Can't find the story {.val {story}}.", call = error_call)
     }
-    if (stories$n_text_frames[stories$self == story] > 0) {
+    previous <- last_text_frame(idml, story)
+    if (is.null(previous) && stories$n_text_frames[stories$self == story] > 0) {
       cli_abort(
-        "The story {.val {story}} is already in a text frame, and text frames can't be threaded yet.",
+        c(
+          "The story {.val {story}} is already in a text frame that is not on a document page.",
+          "i" = "Text frames can only be threaded with text frames on document pages."
+        ),
         call = error_call
       )
     }
-    spread <- xml2::read_xml(as.character(idml@contents[["Spreads"]][[spread_file]]))
   }
 
   frame_id <- unused_id(ids$used)
@@ -140,7 +176,7 @@ idml_add_text_frame <- function(idml,
 
   corners <- c(paste(left, top), paste(left, bottom), paste(right, bottom), paste(right, top))
   frame_xml <- do.call(sprintf, c(list(
-    '<TextFrame Self="%s" ParentStory="%s" PreviousTextFrame="n" NextTextFrame="n" ContentType="TextType" Visible="true" Name="$ID/" ItemLayer="%s" Locked="false" AppliedObjectStyle="%s" ItemTransform="1 0 0 1 0 0">
+    '<TextFrame Self="%s" ParentStory="%s" PreviousTextFrame="%s" NextTextFrame="n" ContentType="TextType" Visible="true" Name="$ID/" ItemLayer="%s" Locked="false" AppliedObjectStyle="%s" ItemTransform="1 0 0 1 0 0">
   <Properties>
     <PathGeometry>
       <GeometryPathType PathOpen="false">
@@ -155,7 +191,7 @@ idml_add_text_frame <- function(idml,
   </Properties>
   <TextFramePreference TextColumnCount="%s"/>
 </TextFrame>',
-    frame_id, story, layer, object_style),
+    frame_id, story, previous$self %||% "n", layer, object_style),
     as.list(rep(corners, each = 3)),
     list(format(columns))
   ))
@@ -169,8 +205,37 @@ idml_add_text_frame <- function(idml,
   xml2::xml_add_sibling(siblings[[length(siblings)]], frame, .where = "after")
 
   idml@contents[["Spreads"]][[spread_file]] <- spread
+
+  # The frame before it can be on the same spread, so change it after that
+  if (!is.null(previous)) {
+    doc <- xml2::read_xml(as.character(idml@contents[["Spreads"]][[previous$file]]))
+    node <- xml2::xml_find_first(doc, sprintf("//TextFrame[@Self = %s]", xpath_literal(previous$self)))
+    xml2::xml_set_attr(node, "NextTextFrame", frame_id)
+    idml@contents[["Spreads"]][[previous$file]] <- doc
+  }
+
   validate_idml(idml, error_call = error_call)
   idml
+}
+
+#' The last text frame of the thread of a story on document pages
+#' @returns A list with the `self` and spread `file`, or `NULL` if there is none.
+#' @noRd
+last_text_frame <- function(idml, story) {
+  for (file in names(idml@contents[["Spreads"]])) {
+    node <- xml2::xml_find_first(
+      idml@contents[["Spreads"]][[file]],
+      sprintf(
+        "//TextFrame[@ParentStory = %s and (not(@NextTextFrame) or @NextTextFrame = 'n')]",
+        xpath_literal(story)
+      )
+    )
+    if (!inherits(node, "xml_missing")) {
+      return(list(self = xml2::xml_attr(node, "Self"), file = file))
+    }
+  }
+
+  NULL
 }
 
 check_numeric_bounds <- function(bounds, error_call) {

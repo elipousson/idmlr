@@ -17,10 +17,11 @@ idml_add_text_frame(
 \arguments{
 \item{idml}{An \link{idml} object created with \code{\link[=read_idml]{read_idml()}}.}
 
-\item{page}{The \code{self} of a document page (see \code{\link[=idml_get_pages]{idml_get_pages()}}).}
+\item{page}{The \code{self} of one or more document pages (see
+\code{\link[=idml_get_pages]{idml_get_pages()}}).}
 
-\item{story}{\code{NULL} for a new story, or the \code{self} of a story that is not in
-a text frame.}
+\item{story}{\code{NULL} for a new story, or the \code{self} of a story. The story can't
+be one that is only in a text frame on a parent page or in an anchored one.}
 
 \item{bounds}{\code{NULL} for the area inside the margins, or four numbers \code{c(top, left, bottom, right)} in points, measured from the top left corner of the
 page like \code{GeometricBounds}.}
@@ -48,9 +49,20 @@ is on a parent page (where it can't hold the document's text) and
 }
 \details{
 With \code{story = NULL}, a new empty story is added, and it is the last row of
-\code{\link[=idml_get_stories]{idml_get_stories()}}. With the \code{self} of a story, the frame shows that story;
-it can't already be in a text frame (the text frames of a story can't be
-threaded yet).
+\code{\link[=idml_get_stories]{idml_get_stories()}}. With the \code{self} of a story, the frame shows that story.
+}
+\section{Threaded text frames}{
+
+If the story is already in text frames on document pages, the new frame is
+threaded after the last of them, so text that does not fit in those continues
+in the new one. With several pages, each gets a text frame, and the frames are
+threaded in the order of \code{page}. Use \code{\link[=idml_add_pages]{idml_add_pages()}} first if the document
+has too few pages. How many pages a text needs is only known when InDesign
+composes it: it marks text that does not fit as overset.
+}
+
+\section{Position and style}{
+
 
 The frame is a new item of the spread, not an override of a parent page item
 (an override gets its own copy of the story in InDesign, and a link to the
@@ -58,6 +70,7 @@ parent item that is not recreated here). Without \code{bounds} it fills the area
 inside the margins of the page, and uses the object style of the primary
 text frame of the page's parent page when it has one.
 }
+
 \examples{
 path <- system.file("idml/letter_portrait_standard.idml", package = "idmlr")
 idml <- read_idml(path)
@@ -67,7 +80,13 @@ page <- pages$self[pages$source == "document"][[1]]
 framed <- idml_add_text_frame(idml, page)
 
 idml_get_page_items(framed)
+
+# Three pages with threaded text frames
+longer <- idml_add_pages(idml, 2)
+pages <- idml_get_pages(longer)
+threaded <- idml_add_text_frame(longer, pages$self[pages$source == "document"])
+idml_get_page_items(threaded)[c("page_name", "previous_text_frame", "self", "next_text_frame")]
 }
 \seealso{
-\code{\link[=idml_set_story]{idml_set_story()}}, \code{\link[=idml_get_page_items]{idml_get_page_items()}}
+\code{\link[=idml_add_pages]{idml_add_pages()}}, \code{\link[=idml_set_story]{idml_set_story()}}, \code{\link[=idml_get_page_items]{idml_get_page_items()}}
 }
