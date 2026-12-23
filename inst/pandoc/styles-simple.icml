@@ -312,5 +312,17 @@
       </Properties>
     </CellStyle>
   </RootCellStyleGroup>
+  <RootObjectStyleGroup Self="pandoc_object_styles">
+    <ObjectStyle Self="ObjectStyle/Figure Image" Name="Figure Image" EnableFill="true" EnableStroke="true" EnableStrokeAndCornerOptions="true" StrokeWeight="0">
+      <Properties>
+        <BasedOn type="string">$ID/[None]</BasedOn>
+      </Properties>
+    </ObjectStyle>
+    <ObjectStyle Self="ObjectStyle/Inline Image" Name="Inline Image" EnableFill="true" EnableStroke="true" EnableStrokeAndCornerOptions="true" StrokeWeight="0">
+      <Properties>
+        <BasedOn type="string">$ID/[None]</BasedOn>
+      </Properties>
+    </ObjectStyle>
+  </RootObjectStyleGroup>
   <Story Self="pandoc_story" TrackChanges="false" StoryTitle="" AppliedTOCStyle="n" AppliedNamedGrid="n"/>
 </Document>

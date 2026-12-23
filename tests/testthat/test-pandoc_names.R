@@ -67,3 +67,61 @@ test_that("pandoc_names = \"simple\" changes the content before the style_map", 
   check <- idml_check_content(idml, content, style_map = c(BulList = "Bullets"), pandoc_names = "simple")
   expect_equal(check$status[check$name == "BulList"], "mapped")
 })
+
+pandoc_image <- function(attrs = "", style = "Figure", env = parent.frame()) {
+  point <- function(x, y) sprintf('<PathPointType Anchor="%1$s %2$s" LeftDirection="%1$s %2$s" RightDirection="%1$s %2$s"/>', x, y)
+  withr::local_tempfile(fileext = ".icml", .local_envir = env, lines = c(
+    '<Document DOMVersion="8.0" Self="doc">',
+    '<RootParagraphStyleGroup Self="p">', sprintf('<ParagraphStyle Self="ParagraphStyle/%1$s" Name="%1$s"/>', style),
+    '</RootParagraphStyleGroup><Story Self="s">',
+    sprintf('<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/%s"><CharacterStyleRange>', style),
+    sprintf('<Rectangle Self="uec" StrokeWeight="0" ItemTransform="0.5 0 0 0.5 150 -100"%s>', attrs),
+    '<Properties><PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>',
+    point(-150, -100), point(-150, 100), point(150, 100), point(150, -100),
+    "</PathPointArray></GeometryPathType></PathGeometry></Properties>",
+    '<Image Self="ue6" ItemTransform="0.5 0 0 0.5 -150 -100"/>',
+    "</Rectangle></CharacterStyleRange></ParagraphStyleRange></Story></Document>"
+  ))
+}
+
+test_that("simple names have object styles for images", {
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  style <- function(icml, ...) {
+    result <- idml_set_story(idml, story, icml, ...)
+    applied <- idml_get_page_items(result, from = "anchored")$applied_object_style
+    expect_true(all(is.na(applied) | applied %in% idml_get_styles(result, type = "object")$self))
+    applied
+  }
+  expect_equal(style(pandoc_image(), pandoc_names = "simple"), "ObjectStyle/Figure Image")
+  expect_equal(style(pandoc_image(style = "Paragraph"), pandoc_names = "simple"), "ObjectStyle/Inline Image")
+  expect_equal(style(pandoc_image()), NA_character_)
+
+  reference <- suppressMessages(idml_add_pandoc_styles(idml))
+  expect_true(all(c("Figure Image", "Inline Image") %in% idml_get_styles(reference, type = "object")$name))
+  check <- idml_check_content(reference, pandoc_image(), pandoc_names = "simple")
+  expect_equal(check$status[check$style_type == "object"], "defined")
+})
+
+test_that("object styles of the content need to be defined, and can be mapped", {
+  idml <- idml_add_styles(bundled_idml(), data.frame(style_type = "object", name = "Mine"))
+  story <- idml_get_stories(idml)$self[[1]]
+  icml <- pandoc_image(' AppliedObjectStyle="ObjectStyle/Photo"')
+
+  expect_error(idml_set_story(idml, story, icml), "ObjectStyle/Photo")
+  expect_equal(idml_check_content(idml, icml)$status, c("missing", "missing"))
+  result <- idml_set_story(idml, story, pandoc_image(), pandoc_names = "simple", style_map = c("Figure Image" = "Mine"))
+  expect_equal(idml_get_page_items(result, from = "anchored")$applied_object_style, "ObjectStyle/Mine")
+})
+
+test_that("scaled frames of pandoc get their real size", {
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  result <- idml_set_story(idml, story, pandoc_image())
+  frame <- xml2::xml_find_first(result@contents$Stories[[find_story_part(result, story)]], "//Rectangle")
+
+  expect_equal(path_size(frame), c(width = 150, height = 100))
+  expect_equal(item_transform(frame), c(1, 0, 0, 1, 75, -50))
+  # The image has the same size on the page as before: 0.5 of 0.5
+  expect_equal(item_transform(xml2::xml_find_first(frame, "./Image")), c(0.25, 0, 0, 0.25, -75, -50))
+})

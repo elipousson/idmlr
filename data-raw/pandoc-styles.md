@@ -93,3 +93,5 @@ Term
 +=========+======+========+=======+
 
 ![A figure caption.](image.png)
+
+An inline ![image](image.png).

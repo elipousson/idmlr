@@ -47,8 +47,11 @@ fit_content_images <- function(doc, size, fit) {
       transform[c(1, 4)] <- transform[c(1, 4)] * scale
       xml2::xml_set_attr(
         frame, "ItemTransform",
-        paste(format(transform, digits = 12, trim = TRUE, scientific = FALSE, drop0trailing = TRUE), collapse = " ")
+        format_numbers(transform)
       )
+    }
+    if (xml2::xml_attr(frame, "Self") %in% "uec") {
+      apply_frame_scale(frame)
     }
   }
 
@@ -59,6 +62,48 @@ fit_content_images <- function(doc, size, fit) {
     ))
   }
   invisible(doc)
+}
+
+#' Change a scaled image frame of pandoc to a frame of that size, in place
+#'
+#' A scaled frame also scales its stroke, so the stroke of an object style would be
+#' different for each image. The scale of the image in the frame changes instead.
+#' @noRd
+apply_frame_scale <- function(frame) {
+  transform <- item_transform(frame)
+  scale <- transform[c(1, 4)]
+  if (any(scale <= 0) || all(abs(scale - 1) < 1e-9)) {
+    return(invisible(frame))
+  }
+
+  for (point in xml2::xml_find_all(frame, "./Properties/PathGeometry//PathPointType")) {
+    for (attr in c("Anchor", "LeftDirection", "RightDirection")) {
+      value <- xml2::xml_attr(point, attr)
+      if (!is.na(value)) {
+        xy <- as.numeric(strsplit(value, " ", fixed = TRUE)[[1]])
+        xml2::xml_set_attr(point, attr, format_numbers(xy * scale))
+      }
+    }
+  }
+  for (graphic in xml2::xml_find_all(frame, "./*[@ItemTransform]")) {
+    xml2::xml_set_attr(graphic, "ItemTransform", format_numbers(item_transform(graphic) * scale))
+  }
+
+  # pandoc puts the lower left corner of the frame at the position in the text
+  size <- path_size(frame)
+  xml2::xml_set_attr(
+    frame, "ItemTransform",
+    format_numbers(c(1, 0, 0, 1, size[["width"]] / 2, -size[["height"]] / 2))
+  )
+  invisible(frame)
+}
+
+#' @noRd
+format_numbers <- function(x) {
+  paste(
+    vapply(x, format, character(1), digits = 12, scientific = FALSE, drop0trailing = TRUE),
+    collapse = " "
+  )
 }
 
 #' The size of the text area of a story, in points

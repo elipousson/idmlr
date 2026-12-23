@@ -360,3 +360,41 @@ test_that("a figure with several images can be used", {
   system2("pandoc", shQuote(c("-s", "-f", "html", "-t", "icml", file, "-o", icml)), stderr = FALSE)
   expect_equal(used(icml), "ParagraphStyle/$ID/NormalParagraphStyle")
 })
+
+test_that("the writer gives image frames an object style", {
+  skip_if_no_pandoc()
+  png <- png_file()
+  icml <- styled_icml(c(
+    "---", "idml-styles: {object: {Inline Image: 'Photos:Small'}}", "---", "",
+    sprintf("![Caption](%s)", png), "", sprintf("Text ![inline](%s).", png)
+  ))$file
+  content <- read_icml(icml)
+  frames <- xml2::xml_find_all(content@contents$Stories[[1]], "//Rectangle")
+  expect_equal(
+    xml2::xml_attr(frames, "AppliedObjectStyle"),
+    paste0("ObjectStyle/", c("Figure Image", "Photos%3aSmall"))
+  )
+  expect_true(all(is.na(xml2::xml_attr(frames, "StrokeWeight"))))
+  expect_setequal(style_names(icml, "object"), c("Figure Image", "Photos:Small"))
+})
+
+test_that("the object-style of an image is used", {
+  skip_if_no_pandoc()
+  version <- sub("^pandoc(\\.exe)? ", "", system2("pandoc", "--version", stdout = TRUE)[[1]])
+  skip_if(numeric_version(version) < "3.9.0.1", "pandoc has no object-style")
+  image <- sprintf("![x](%s){object-style='Photos:Wide'}", png_file())
+
+  file <- withr::local_tempfile(lines = image, fileext = ".md")
+  standard <- withr::local_tempfile(fileext = ".icml")
+  system2("pandoc", shQuote(c("-s", "-t", "icml", file, "-o", standard)))
+
+  idml <- bundled_idml()
+  story <- idml_get_stories(idml)$self[[1]]
+  for (icml in c(standard, styled_icml(image)$file)) {
+    result <- suppressMessages(idml_set_story(idml, story, icml))
+    items <- idml_get_page_items(result, from = "anchored")
+    expect_equal(unique(items$applied_object_style), "ObjectStyle/Photos%3aWide")
+    styles <- idml_get_styles(result, type = "object")
+    expect_equal(styles$based_on[styles$self == "ObjectStyle/Photos%3aWide"], "ObjectStyle/$ID/[None]")
+  }
+})

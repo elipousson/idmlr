@@ -67,6 +67,13 @@ simplify_pandoc_content <- function(content) {
       xml2::xml_set_attr(cell, "AppliedCellStyle", "CellStyle/TableHeader")
     }
   }
+  # Image frames of pandoc, unless they have an object style
+  for (frame in xml2::xml_find_all(story, "//Rectangle[@Self = 'uec' and not(@AppliedObjectStyle)]")) {
+    paragraph <- xml2::xml_attr(xml2::xml_find_first(frame, "ancestor::ParagraphStyleRange[1]"), "AppliedParagraphStyle")
+    name <- if (grepl("(^|/| > )Figure$", paragraph)) "Figure Image" else "Inline Image"
+    xml2::xml_set_attr(frame, "AppliedObjectStyle", paste0("ObjectStyle/", name))
+    xml2::xml_set_attr(frame, "StrokeWeight", NULL)
+  }
   content@contents[["Stories"]][[1]] <- story
 
   styles <- content@contents[["Resources"]][["Styles.xml"]]
@@ -95,8 +102,36 @@ simplify_pandoc_content <- function(content) {
   }
 
   define_header_cell(styles, defined)
+  define_image_styles(styles, story)
   content@contents[["Resources"]][["Styles.xml"]] <- styles
   content
+}
+
+#' Add the object styles for image frames that are used, in place
+#' @noRd
+define_image_styles <- function(styles, story) {
+  used <- unique(xml2::xml_attr(xml2::xml_find_all(story, "//Rectangle"), "AppliedObjectStyle"))
+  defined <- xml2::xml_attr(xml2::xml_find_all(styles, "//ObjectStyle"), "Self")
+  needed <- setdiff(intersect(paste0("ObjectStyle/", c("Figure Image", "Inline Image")), used), defined)
+  if (length(needed) == 0) {
+    return(invisible(styles))
+  }
+
+  root <- xml2::xml_find_first(styles, "/*/RootObjectStyleGroup")
+  if (inherits(root, "xml_missing")) {
+    root <- xml2::xml_add_child(styles, "RootObjectStyleGroup", Self = "pandoc_object_styles")
+  }
+  for (self in needed) {
+    xml2::xml_add_child(root, xml2::read_xml(sprintf(
+      paste0(
+        '<ObjectStyle Self="%s" Name="%s" EnableFill="true" EnableStroke="true" ',
+        'EnableStrokeAndCornerOptions="true" StrokeWeight="0"><Properties>',
+        '<BasedOn type="string">$ID/[None]</BasedOn></Properties></ObjectStyle>'
+      ),
+      self, sub("^ObjectStyle/", "", self)
+    )))
+  }
+  invisible(styles)
 }
 
 #' Add the cell style "TableHeader" next to pandoc's "Cell", in place

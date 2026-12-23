@@ -24,7 +24,7 @@ mentioned in error messages as the source of the error. See the
 A new \code{idml} object. Use \code{\link[=write_idml]{write_idml()}} to save it.
 }
 \description{
-\code{\link[=idml_add_pandoc_styles]{idml_add_pandoc_styles()}} adds the paragraph, character, table, and cell
+\code{\link[=idml_add_pandoc_styles]{idml_add_pandoc_styles()}} adds the paragraph, character, table, cell, and object
 styles for content from pandoc or Quarto that \code{idml} does not have. It makes a
 template that works like a reference document for Word (\code{--reference-doc}):
 change how the styles look in InDesign, but keep their names, and the content
@@ -59,6 +59,8 @@ have their own indent.
 the paragraph style of the text, and the table style \code{Table} uses them for
 its header, body, and footer rows.
 \item \verb{Bold Code} follows \code{Code}, \verb{Bold Link} follows \code{Link}, and so on.
+\item Object styles (simple): \verb{Figure Image} for the frames of images in figures, and
+\verb{Inline Image} for other images. Use them for strokes, text wrap, and so on.
 }
 
 Each heading, \code{Header1} to \code{Header6}, is separate. If \code{idml} already has one of

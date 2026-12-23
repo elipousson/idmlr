@@ -17,6 +17,8 @@
 -- 3. Images. The alt text is kept, and a width in percent is part of the width of
 --    the text: "idml-text-width" in the metadata, such as "6.5in", or the text
 --    frame when idml_set_story() in the R package idmlr adds the content.
+--    The frames have the object style "Figure Image" or "Inline Image", or their
+--    object-style.
 -- 4. Names of the template, from the metadata of the document or a metadata file
 --    that is shared by all documents for one template:
 --
@@ -37,6 +39,7 @@ local elements = {
   character = 'CharacterStyle',
   table = 'TableStyle',
   cell = 'CellStyle',
+  object = 'ObjectStyle',
 }
 
 local function unescape(x)
@@ -76,14 +79,14 @@ local function read_style_names(meta)
     return names
   end
   if pandoc.utils.type(styles) ~= 'table' then
-    error('idml-styles must have the keys paragraph, character, table, or cell.', 0)
+    error('idml-styles must have the keys paragraph, character, table, cell, or object.', 0)
   end
 
   for style_type, map in pairs(styles) do
     local element = elements[style_type]
     if element == nil then
       error('idml-styles: "' .. style_type ..
-        '" is not a type of style. Use paragraph, character, table, or cell.', 0)
+        '" is not a type of style. Use paragraph, character, table, cell, or object.', 0)
     end
     if pandoc.utils.type(map) ~= 'table' then
       error('idml-styles: "' .. style_type ..
@@ -542,6 +545,24 @@ local function name_figure_styles(icml)
   return table.concat(out)
 end
 
+--- Give image frames an object style
+-- The local stroke weight of pandoc would hide the stroke of the object style.
+local function style_image_frames(icml)
+  local paragraph = ''
+  return (icml:gsub('<[PR][^>]*>', function(tag)
+    paragraph = tag:match('^<ParagraphStyleRange.-AppliedParagraphStyle="([^"]*)"') or paragraph
+    if not tag:find('^<Rectangle Self="uec" StrokeWeight="0"') then
+      return nil
+    end
+    tag = tag:gsub(' StrokeWeight="0"', '', 1)
+    tag = tag:gsub('(AppliedObjectStyle="ObjectStyle/)([^"]*)', function(before, name)
+      return before .. name:gsub(':', '%%3a')
+    end)
+    local is_figure = paragraph:find('[/ ]Figure$') ~= nil
+    return add_attribute(tag, 'AppliedObjectStyle', 'ObjectStyle/' .. (is_figure and 'Figure Image' or 'Inline Image'))
+  end))
+end
+
 --- Define the styles that are used, for a document with definitions
 local function define_styles(icml)
   local function is_defined(element, name)
@@ -571,6 +592,19 @@ local function define_styles(icml)
   end)
   define('TableStyle', 'AppliedTableStyle', function(name)
     return '<TableStyle Self="TableStyle/' .. name .. '" Name="' .. name:gsub('%%3a', ':') .. '" />'
+  end)
+
+  icml = icml:gsub('<ObjectStyle Self="[^"]*"', function(tag)
+    return (tag:gsub(':', '%%3a'))
+  end)
+  icml = icml:gsub('(<BasedOn type="string">)%$ID/None<', '%1$ID/[None]<')
+  if icml:find(' AppliedObjectStyle="', 1, true) and not icml:find('</RootObjectStyleGroup>', 1, true) then
+    icml = icml:gsub('</RootCellStyleGroup>', '%0\n    <RootObjectStyleGroup Self="pandoc_object_styles">\n    </RootObjectStyleGroup>', 1)
+  end
+  define('ObjectStyle', 'AppliedObjectStyle', function(name)
+    return '<ObjectStyle Self="ObjectStyle/' .. name .. '" Name="' .. name:gsub('%%3a', ':') ..
+      '" EnableFill="true" EnableStroke="true" EnableStrokeAndCornerOptions="true" StrokeWeight="0">' ..
+      '<Properties><BasedOn type="string">$ID/[None]</BasedOn></Properties></ObjectStyle>'
   end)
 
   local none = '$ID/[No paragraph style]'
@@ -613,7 +647,7 @@ function Writer(doc, opts)
   local icml = pandoc.write(doc, 'icml', opts)
   if simple then
     icml = fix_tables(fix_images(icml, images), tables)
-    icml = define_styles(simplify_styles(name_figure_styles(icml)))
+    icml = define_styles(simplify_styles(style_image_frames(name_figure_styles(icml))))
   end
 
   for element, map in pairs(names) do

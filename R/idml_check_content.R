@@ -13,7 +13,8 @@
 #' @param idml An `idml` object: the template.
 #' @returns A tibble with a row for each style that is applied in the content,
 #'   and for each entry of `style_map` that the content does not use:
-#'   - `style_type`: `"paragraph"`, `"character"`, `"table"`, or `"cell"`. `NA`
+#'   - `style_type`: `"paragraph"`, `"character"`, `"table"`, `"cell"`, or
+#'     `"object"`. `NA`
 #'     for an unused entry of a `style_map` vector that is only a name.
 #'   - `name`: The name of the style in the content, with its style group
 #'     (`"Group:Style"`), as used under `idml-styles` in a YAML file.

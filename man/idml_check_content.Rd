@@ -37,7 +37,8 @@ mentioned in error messages as the source of the error. See the
 A tibble with a row for each style that is applied in the content,
 and for each entry of \code{style_map} that the content does not use:
 \itemize{
-\item \code{style_type}: \code{"paragraph"}, \code{"character"}, \code{"table"}, or \code{"cell"}. \code{NA}
+\item \code{style_type}: \code{"paragraph"}, \code{"character"}, \code{"table"}, \code{"cell"}, or
+\code{"object"}. \code{NA}
 for an unused entry of a \code{style_map} vector that is only a name.
 \item \code{name}: The name of the style in the content, with its style group
 (\code{"Group:Style"}), as used under \code{idml-styles} in a YAML file.

@@ -1,6 +1,6 @@
 #' Add the styles that pandoc uses to a template
 #'
-#' [idml_add_pandoc_styles()] adds the paragraph, character, table, and cell
+#' [idml_add_pandoc_styles()] adds the paragraph, character, table, cell, and object
 #' styles for content from pandoc or Quarto that `idml` does not have. It makes a
 #' template that works like a reference document for Word (`--reference-doc`):
 #' change how the styles look in InDesign, but keep their names, and the content
@@ -33,6 +33,8 @@
 #'   the paragraph style of the text, and the table style `Table` uses them for
 #'   its header, body, and footer rows.
 #' - `Bold Code` follows `Code`, `Bold Link` follows `Link`, and so on.
+#' - Object styles (simple): `Figure Image` for the frames of images in figures, and
+#'   `Inline Image` for other images. Use them for strokes, text wrap, and so on.
 #'
 #' Each heading, `Header1` to `Header6`, is separate. If `idml` already has one of
 #' the styles that others follow, the new ones follow that.

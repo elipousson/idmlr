@@ -39,6 +39,8 @@ character style become \verb{CharacterStyle/$ID/[No character style]},
 (\code{"ParagraphStyle/Header1"}),
 \item paragraphs with an empty style name, which pandoc writes for a figure with
 several images, get \verb{[Basic Paragraph]},
+\item image frames with an object style lose pandoc's local stroke weight of 0, so
+the stroke of the object style is used,
 \item the \code{BasedOn} of a built-in style is a string, as in IDML.
 }
 

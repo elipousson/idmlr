@@ -50,6 +50,9 @@
 #'   `"TablePar > TableHeader > RightAlign"` and so on. Cells in the header row
 #'   have the cell style `"TableHeader"`, and others `"Cell"`.
 #'
+#' - Frames of images have the object style `"Figure Image"` (in a figure) or
+#'   `"Inline Image"`, unless they have an `object-style`.
+#'
 #' `overrides = "clear"` also removes the alignment.
 #'
 #' @section The pandoc writer:
@@ -94,7 +97,7 @@
 #'     Bold: Strong
 #' ```
 #'
-#' The keys are `paragraph`, `character`, `table`, and `cell`. A style in a style
+#' The keys are `paragraph`, `character`, `table`, `cell`, and `object`. A style in a style
 #' group is `"Group:Style"`. Use the file as the `style_map`, with ICML from
 #' `pandoc -t icml` or from Quarto's `format: icml`. Styles in the file that the
 #' content does not have are skipped, but it is an error if the content has a
@@ -134,6 +137,10 @@
 #' frames of the story (a column of the narrowest one) or higher than the highest
 #' one are made smaller to fit. Smaller images are not changed. Indents of
 #' paragraphs and the width of table cells are not taken into account.
+#'
+#' With pandoc 3.9.0.1 or later, `![](map.png){object-style="Photo"}` gives the frame of
+#' an image the object style `"Photo"`. Object styles are mapped and imported like
+#' other styles. The size of the frame does not come from the object style.
 #'
 #' pandoc's ICML writer ignores a width in percent, and leaves out the alt text.
 #' The pandoc writer of this package (see "The pandoc writer") supports both:
@@ -271,11 +278,11 @@ idml_set_story <- function(idml,
 
   # Styles the content needs
   used <- applied_styles(new_doc)$self
-  defined <- idml_get_styles(idml, type = c("paragraph", "character", "table", "cell"), error_call = error_call)$self
+  defined <- idml_get_styles(idml, type = names(style_types), error_call = error_call)$self
   missing <- setdiff(used, defined)
 
   if (length(missing) > 0) {
-    available <- idml_get_styles(content, type = c("paragraph", "character", "table", "cell"), error_call = error_call)$self
+    available <- idml_get_styles(content, type = names(style_types), error_call = error_call)$self
     unknown <- setdiff(missing, available)
 
     if (length(unknown) > 0 || styles == "error") {
@@ -407,7 +414,7 @@ applied_styles <- function(doc) {
 
 style_types <- c(
   paragraph = "ParagraphStyle", character = "CharacterStyle",
-  table = "TableStyle", cell = "CellStyle"
+  table = "TableStyle", cell = "CellStyle", object = "ObjectStyle"
 )
 
 #' Check that a style map is a named vector or an existing file
@@ -509,7 +516,7 @@ read_style_file <- function(file, error_call) {
 #' Map names or selves of styles of the content to those of a document
 #' @noRd
 resolve_style_map <- function(style_map, content, idml, error_call) {
-  types <- c("paragraph", "character", "table", "cell")
+  types <- names(style_types)
   from <- idml_get_styles(content, type = types, error_call = error_call)
   to <- idml_get_styles(idml, type = types, error_call = error_call)
 

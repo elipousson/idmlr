@@ -19,6 +19,8 @@
 #'   (`"ParagraphStyle/Header1"`),
 #' - paragraphs with an empty style name, which pandoc writes for a figure with
 #'   several images, get `[Basic Paragraph]`,
+#' - image frames with an object style lose pandoc's local stroke weight of 0, so
+#'   the stroke of the object style is used,
 #' - the `BasedOn` of a built-in style is a string, as in IDML.
 #'
 #' Hyperlinks (`Hyperlink` and the URL destinations) are kept in
@@ -128,7 +130,8 @@ style_ref_attrs <- c(
   AppliedParagraphStyle = "ParagraphStyle",
   AppliedCharacterStyle = "CharacterStyle",
   AppliedTableStyle = "TableStyle",
-  AppliedCellStyle = "CellStyle"
+  AppliedCellStyle = "CellStyle",
+  AppliedObjectStyle = "ObjectStyle"
 )
 
 #' A style reference with the type prefix of IDML
@@ -156,6 +159,18 @@ normalize_icml_story <- function(doc) {
         normalize_style_ref(xml2::xml_attr(node, attr), style_ref_attrs[[attr]])
       )
     }
+  }
+
+  # pandoc does not encode the ":" of a style group in object styles
+  for (node in xml2::xml_find_all(doc, "//*[contains(@AppliedObjectStyle, ':')]")) {
+    self <- xml2::xml_attr(node, "AppliedObjectStyle")
+    xml2::xml_set_attr(node, "AppliedObjectStyle", gsub(":", "%3a", self, fixed = TRUE))
+  }
+
+  # pandoc's image frames have a local stroke weight, which hides the stroke of
+  # the object style
+  for (node in xml2::xml_find_all(doc, "//Rectangle[@Self = 'uec' and @StrokeWeight = '0' and @AppliedObjectStyle]")) {
+    xml2::xml_set_attr(node, "StrokeWeight", NULL)
   }
 
   # pandoc leaves the name empty in figures with several images
@@ -215,8 +230,16 @@ normalize_icml_styles <- function(doc) {
     }
   }
 
+  for (node in xml2::xml_find_all(doc, "//ObjectStyle[contains(@Self, ':')]")) {
+    self <- xml2::xml_attr(node, "Self")
+    xml2::xml_set_attr(node, "Self", gsub(":", "%3a", self, fixed = TRUE))
+  }
+
   for (node in xml2::xml_find_all(doc, "//BasedOn")) {
     value <- trimws(xml2::xml_text(node))
+    if (value == "$ID/None") {
+      value <- "$ID/[None]" # object styles of pandoc
+    }
     prefix <- xml2::xml_name(xml2::xml_find_first(node, "../.."))
     if (value %in% names(default_style_refs)) {
       value <- "$ID/[No character style]"

@@ -117,6 +117,8 @@ later). \code{"NumList > beginsWith-3"} is \code{"NumList"}. The numbers do not 
 alignment as local formatting, in place of
 \code{"TablePar > TableHeader > RightAlign"} and so on. Cells in the header row
 have the cell style \code{"TableHeader"}, and others \code{"Cell"}.
+\item Frames of images have the object style \code{"Figure Image"} (in a figure) or
+\code{"Inline Image"}, unless they have an \code{object-style}.
 }
 
 \code{overrides = "clear"} also removes the alignment.
@@ -164,7 +166,7 @@ which can be shared by all documents for the template:
     Bold: Strong
 }\if{html}{\out{</div>}}
 
-The keys are \code{paragraph}, \code{character}, \code{table}, and \code{cell}. A style in a style
+The keys are \code{paragraph}, \code{character}, \code{table}, \code{cell}, and \code{object}. A style in a style
 group is \code{"Group:Style"}. Use the file as the \code{style_map}, with ICML from
 \verb{pandoc -t icml} or from Quarto's \code{format: icml}. Styles in the file that the
 content does not have are skipped, but it is an error if the content has a
@@ -208,6 +210,10 @@ Markdown file. With \code{fit_images = TRUE}, images that are wider than the tex
 frames of the story (a column of the narrowest one) or higher than the highest
 one are made smaller to fit. Smaller images are not changed. Indents of
 paragraphs and the width of table cells are not taken into account.
+
+With pandoc 3.9.0.1 or later, \verb{![](map.png)\{object-style="Photo"\}} gives the frame of
+an image the object style \code{"Photo"}. Object styles are mapped and imported like
+other styles. The size of the frame does not come from the object style.
 
 pandoc's ICML writer ignores a width in percent, and leaves out the alt text.
 The pandoc writer of this package (see "The pandoc writer") supports both:
